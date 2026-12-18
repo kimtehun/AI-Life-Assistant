@@ -75,7 +75,7 @@ data class TodoTask(
     val isCompleted: Boolean = false
 )
 
-@Composablegi
+@Composable
 fun DashboardScreen(modifier: Modifier = Modifier) {
 
     val tasks = remember {
@@ -127,7 +127,7 @@ fun DashboardScreen(modifier: Modifier = Modifier) {
         // 오늘의 할 일
         SectionTitle(
             title = "오늘의 할 일",
-            description = "오늘 완료해야 할 작업"
+            description = "오늘 완료해야 할 작업 (${tasks.count { it.isCompleted }}/${tasks.size})"
         )
 
         Spacer(modifier = Modifier.height(12.dp))
@@ -142,24 +142,67 @@ fun DashboardScreen(modifier: Modifier = Modifier) {
             Column(
                 modifier = Modifier.padding(18.dp)
             ) {
-                TaskItem(
-                    title = "Android 프로젝트 진행하기",
-                    status = "진행 중"
+
+                // 할 일 입력
+                OutlinedTextField(
+                    value = newTask,
+                    onValueChange = { newTask = it },
+                    modifier = Modifier.fillMaxWidth(),
+                    placeholder = {
+                        Text("새로운 할 일을 입력하세요")
+                    },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(
+                        imeAction = ImeAction.Done
+                    )
                 )
+
+                Spacer(modifier = Modifier.height(8.dp))
+
+                Button(
+                    onClick = {
+                        if (newTask.isNotBlank()) {
+                            tasks.add(
+                                TodoTask(newTask.trim())
+                            )
+                            newTask = ""
+                        }
+                    },
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text("할 일 추가")
+                }
 
                 Spacer(modifier = Modifier.height(16.dp))
 
-                TaskItem(
-                    title = "GitHub에 코드 업로드하기",
-                    status = "예정"
-                )
+                // 할 일 목록
+                tasks.forEachIndexed { index, task ->
 
-                Spacer(modifier = Modifier.height(16.dp))
+                    TaskItem(
+                        title = task.title,
+                        isCompleted = task.isCompleted,
+                        onCheckedChange = { checked ->
+                            tasks[index] = task.copy(
+                                isCompleted = checked
+                            )
+                        },
+                        onDelete = {
+                            tasks.removeAt(index)
+                        }
+                    )
 
-                TaskItem(
-                    title = "오늘의 일정 확인하기",
-                    status = "예정"
-                )
+                    if (index < tasks.lastIndex) {
+                        Spacer(modifier = Modifier.height(12.dp))
+                    }
+                }
+
+                if (tasks.isEmpty()) {
+                    Text(
+                        text = "등록된 할 일이 없습니다.",
+                        color = SubText,
+                        fontSize = 13.sp
+                    )
+                }
             }
         }
 
@@ -349,37 +392,44 @@ fun SectionTitle(
 @Composable
 fun TaskItem(
     title: String,
-    status: String
+    isCompleted: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+    onDelete: () -> Unit
 ) {
     Row(
         modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Row(
-            modifier = Modifier.weight(1f),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Surface(
-                modifier = Modifier.size(10.dp),
-                shape = RoundedCornerShape(50),
-                color = MainBlue
-            ) {}
 
-            Spacer(modifier = Modifier.width(12.dp))
-
-            Text(
-                text = title,
-                fontSize = 14.sp,
-                color = DarkText
-            )
-        }
+        Checkbox(
+            checked = isCompleted,
+            onCheckedChange = onCheckedChange
+        )
 
         Text(
-            text = status,
-            fontSize = 11.sp,
-            color = MainBlue,
-            fontWeight = FontWeight.Medium
+            text = title,
+            modifier = Modifier.weight(1f),
+            fontSize = 14.sp,
+            color = if (isCompleted) {
+                SubText
+            } else {
+                DarkText
+            },
+            textDecoration = if (isCompleted) {
+                TextDecoration.LineThrough
+            } else {
+                TextDecoration.None
+            }
         )
+
+        TextButton(
+            onClick = onDelete
+        ) {
+            Text(
+                text = "삭제",
+                color = Color.Red,
+                fontSize = 12.sp
+            )
+        }
     }
 }
