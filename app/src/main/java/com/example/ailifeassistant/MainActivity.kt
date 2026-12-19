@@ -55,6 +55,7 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
 
 private val PageBackground = Color(0xFFF5F6FA)
 private val MainBlue = Color(0xFF5268D9)
@@ -98,6 +99,13 @@ ex)
   - 할 일 C
 - 날짜 미지정
   - 기존 할 일
+
+#2-10
+날짜 필터 기능 추가
+1.전체
+2.오늘
+3.날짜
+해당 필터를 누르면 필터에 해당되는 목록만 표시
 
 */
 class MainActivity : ComponentActivity() {
@@ -146,6 +154,25 @@ fun DashboardScreen(
         mutableStateOf(false)
     }
 
+    //필터 상태 변수 추가
+    var selectedFilter by remember {
+        mutableStateOf("전체")
+    }
+
+    //화면에 표시할 목록을 만들기 위한 변수
+    val filteredTasks = when (selectedFilter) {
+
+        "오늘" -> tasks.filter {
+            it.dueDate == LocalDate.now().toString()
+        }
+
+        "날짜 선택" -> tasks.filter {
+            it.dueDate == selectedDate.toString()
+        }
+
+        else -> tasks
+    }
+
     Column(
         modifier = modifier
             .fillMaxSize()
@@ -185,6 +212,29 @@ fun DashboardScreen(
             title = "오늘의 할 일",
             description = "오늘 완료해야 할 작업 (${tasks.count { it.isCompleted }}/${tasks.size})"
         )
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+
+            listOf("전체", "오늘", "날짜 선택").forEach { filter ->
+
+                FilterChip(
+                    selected = selectedFilter == filter,
+                    onClick = {
+                        selectedFilter = filter
+
+                        if (filter == "날짜 선택") {
+                            showDatePicker = true
+                        }
+                    },
+                    label = {
+                        Text(filter)
+                    }
+                )
+            }
+        }
 
         Spacer(modifier = Modifier.height(12.dp))
 
@@ -244,7 +294,7 @@ fun DashboardScreen(
                 Spacer(modifier = Modifier.height(16.dp))
 
                 // 할 일 목록
-                if (tasks.isEmpty()) {
+                if (filteredTasks.isEmpty()) {
 
                     Text(
                         text = "등록된 할 일이 없습니다.",
@@ -255,7 +305,7 @@ fun DashboardScreen(
                 } else {
 
                     // 날짜를 기준으로 할 일 그룹화
-                    tasks.groupBy { it.dueDate }.forEach { (date, dateTasks) ->
+                    filteredTasks.groupBy { it.dueDate }.forEach { (date, dateTasks) ->
 
                         Column {
 
