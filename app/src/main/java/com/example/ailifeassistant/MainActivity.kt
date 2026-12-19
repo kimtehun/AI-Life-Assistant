@@ -44,16 +44,45 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.input.ImeAction
+import androidx.lifecycle.ViewModelProvider
+import com.example.ailifeassistant.viewmodel.TodoViewModel
+import androidx.compose.runtime.collectAsState
 
 private val PageBackground = Color(0xFFF5F6FA)
 private val MainBlue = Color(0xFF5268D9)
 private val DarkText = Color(0xFF20243A)
 private val SubText = Color(0xFF777D91)
 
+
+/*
+#2-3 주석
+좋아. 이제 핵심 단계야. 기존 대시보드 화면을 Room 데이터베이스와 연결할 차례야.
+
+이번 작업이 끝나면 다음 기능들이 실제 데이터베이스를 통해 작동하게 돼.
+- 할 일 추가
+- 할 일 삭제
+- 완료 상태 변경
+- 앱을 종료하고 다시 실행해도 할 일 유지
+기존 화면 디자인과 일정·AI 도우미·최근 메모 영역은 그대로 보존할 거야
+
+이번 단계에서 이해할 핵심
+기존에는 다음과 같이 작동했어.
+기존 방식
+버튼 클릭 → Compose 메모리의 목록 변경
+
+앱을 완전히 종료하면 데이터가 사라짐
+새로운 방식
+버튼 클릭 → ViewModel → DAO → Room 데이터베이스
+
+데이터베이스에 저장되므로 앱을 종료해도 유지됨
+*/
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        //ViewModel 생성
+        val todoViewModel =
+            ViewModelProvider(this)[TodoViewModel::class.java]
 
         setContent {
             AILifeAssistantTheme {
@@ -62,6 +91,7 @@ class MainActivity : ComponentActivity() {
                     containerColor = PageBackground
                 ) { innerPadding ->
                     DashboardScreen(
+                        todoViewModel = todoViewModel,
                         modifier = Modifier.padding(innerPadding)
                     )
                 }
@@ -70,21 +100,13 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-data class TodoTask(
-    val title: String,
-    val isCompleted: Boolean = false
-)
-
 @Composable
-fun DashboardScreen(modifier: Modifier = Modifier) {
+fun DashboardScreen(
+    todoViewModel: TodoViewModel,
+    modifier: Modifier = Modifier
+) {
 
-    val tasks = remember {
-        mutableStateListOf(
-            TodoTask("Android 프로젝트 진행하기"),
-            TodoTask("GitHub에 코드 업로드하기"),
-            TodoTask("오늘의 일정 확인하기")
-        )
-    }
+    val tasks by todoViewModel.tasks.collectAsState()
 
     var newTask by remember {
         mutableStateOf("")
@@ -162,9 +184,7 @@ fun DashboardScreen(modifier: Modifier = Modifier) {
                 Button(
                     onClick = {
                         if (newTask.isNotBlank()) {
-                            tasks.add(
-                                TodoTask(newTask.trim())
-                            )
+                            todoViewModel.addTask(newTask)
                             newTask = ""
                         }
                     },
@@ -182,12 +202,10 @@ fun DashboardScreen(modifier: Modifier = Modifier) {
                         title = task.title,
                         isCompleted = task.isCompleted,
                         onCheckedChange = { checked ->
-                            tasks[index] = task.copy(
-                                isCompleted = checked
-                            )
+                            todoViewModel.updateTask(task, checked)
                         },
                         onDelete = {
-                            tasks.removeAt(index)
+                            todoViewModel.deleteTask(task)
                         }
                     )
 
