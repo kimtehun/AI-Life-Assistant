@@ -25,7 +25,8 @@ data class TodoEntity(
 
     val isCompleted: Boolean = false,
 
-    @ColumnInfo(defaultValue = "")
+    //#2-6 defaultValue는 SQL 기본값을 지정하는 것이므로 빈 문자열을 나타내는 ''를 넣어야 하므로 수정
+    @ColumnInfo(defaultValue = "''")
     val dueDate: String = ""
 )
 

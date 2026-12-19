@@ -5,7 +5,8 @@ import android.content.Context
 import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
-
+import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
 
 //이번 파일은 앞에서 만든 TodoEntity와 TodoDao를 실제 데이터베이스로 연결하는 역할이다
 
@@ -14,10 +15,19 @@ Room 데이터베이스의 설정이야.
 - entities: 데이터베이스에 저장할 테이블
 - version: 데이터베이스 구조 버전
 - exportSchema: 스키마 파일 내보내기 설정
+
+#2-6
+이번 단계는 기존 할 일 데이터를 보존하면서 데이터베이스에 날짜 항목을 추가하는 작업이야.
+
+여기서 중요한 개념이 하나 있어. 데이터베이스 구조가 바뀌면 Room에 변경 사실을 알려줘야 해. 이 과정을 **데이터베이스 마이그레이션(Migration)**이라고 해.
+
+기존 데이터를 삭제하고 새로 만드는 방식이 아니라, 기존 테이블에 날짜 열 하나를 추가하는 방식으로 진행한다는 말
+
+기존 할 일들의 dueDate에는 빈 문자열이 들어가므로 기존 데이터도 보존할 수 있어.
 */
 @Database(
     entities = [TodoEntity::class],
-    version = 1,
+    version = 2,
     exportSchema = false
 )
 abstract class TodoDatabase : RoomDatabase() {
@@ -31,6 +41,15 @@ abstract class TodoDatabase : RoomDatabase() {
         @Volatile
         private var INSTANCE: TodoDatabase? = null
 
+        // 데이터베이스 버전 1에서 2로 변경
+        private val MIGRATION_1_2 = object : Migration(1, 2) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "ALTER TABLE todo_tasks ADD COLUMN dueDate TEXT NOT NULL DEFAULT ''"
+                )
+            }
+        }
+
         //실제 데이터베이스를 생성하거나 기존 데이터베이스를 불러오는 부분
         fun getDatabase(context: Context): TodoDatabase {
 
@@ -40,7 +59,9 @@ abstract class TodoDatabase : RoomDatabase() {
                     context.applicationContext,
                     TodoDatabase::class.java,
                     "ai_life_assistant_database"
-                ).build()
+                )
+                    .addMigrations(MIGRATION_1_2)
+                    .build()
 
                 INSTANCE = instance
 
