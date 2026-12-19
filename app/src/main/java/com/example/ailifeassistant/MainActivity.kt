@@ -76,6 +76,8 @@ private val SubText = Color(0xFF777D91)
 
 데이터베이스에 저장되므로 앱을 종료해도 유지됨
 */
+
+//#2-4 할 일 관리 기능에 Room 데이터베이스를 연결하고 영구 저장 기능을 구현 테스트 완료
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
