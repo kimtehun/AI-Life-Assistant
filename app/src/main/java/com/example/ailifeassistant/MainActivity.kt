@@ -86,6 +86,20 @@ private val SubText = Color(0xFF777D91)
 */
 
 //#2-4 할 일 관리 기능에 Room 데이터베이스를 연결하고 영구 저장 기능을 구현 테스트 완료
+
+/*
+#2-9
+화면에서 날짜별로 할 일을 구분
+ex)
+- 12월 19일
+  - 할 일 A
+  - 할 일 B
+- 12월 20일
+  - 할 일 C
+- 날짜 미지정
+  - 기존 할 일
+
+*/
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -230,31 +244,61 @@ fun DashboardScreen(
                 Spacer(modifier = Modifier.height(16.dp))
 
                 // 할 일 목록
-                tasks.forEachIndexed { index, task ->
-
-                    TaskItem(
-                        title = task.title,
-                        isCompleted = task.isCompleted,
-                        onCheckedChange = { checked ->
-                            todoViewModel.updateTask(task, checked)
-                        },
-                        onDelete = {
-                            todoViewModel.deleteTask(task)
-                        }
-                    )
-
-                    if (index < tasks.lastIndex) {
-                        Spacer(modifier = Modifier.height(12.dp))
-                    }
-                }
-
                 if (tasks.isEmpty()) {
+
                     Text(
                         text = "등록된 할 일이 없습니다.",
                         color = SubText,
                         fontSize = 13.sp
                     )
+
+                } else {
+
+                    // 날짜를 기준으로 할 일 그룹화
+                    tasks.groupBy { it.dueDate }.forEach { (date, dateTasks) ->
+
+                        Column {
+
+                            // 날짜별 제목 표시
+                            Text(
+                                text = when {
+                                    date.isBlank() -> "날짜 미지정"
+                                    date == LocalDate.now().toString() -> "오늘 ($date)"
+                                    else -> date
+                                },
+                                fontSize = 15.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = MainBlue
+                            )
+
+                            Spacer(modifier = Modifier.height(8.dp))
+
+                            // 해당 날짜의 할 일 목록
+                            dateTasks.forEachIndexed { index, task ->
+
+                                TaskItem(
+                                    title = task.title,
+                                    isCompleted = task.isCompleted,
+                                    onCheckedChange = { checked ->
+                                        todoViewModel.updateTask(task, checked)
+                                    },
+                                    onDelete = {
+                                        todoViewModel.deleteTask(task)
+                                    }
+                                )
+
+                                if (index < dateTasks.lastIndex) {
+                                    Spacer(modifier = Modifier.height(12.dp))
+                                }
+                            }
+                        }
+
+                        Spacer(modifier = Modifier.height(18.dp))
+                    }
                 }
+
+
+
             }
         }
 
