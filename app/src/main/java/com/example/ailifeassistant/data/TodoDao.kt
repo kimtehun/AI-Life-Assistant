@@ -8,12 +8,39 @@ import androidx.room.Query
 import androidx.room.Update
 import kotlinx.coroutines.flow.Flow
 
+
+/*
+#2-8
+기존 대시보드를 유지하면서 날짜가 같은 할 일끼리 묶어서 표시
+
+무엇이 달라졌을까?
+기존에는 할 일을 ID 순서로만 정렬했어.
+
+이제는 다음 기준으로 정렬해.
+1. 날짜가 지정된 할 일을 먼저 표시
+2. 날짜가 빠른 순서대로 표시
+3. 같은 날짜라면 최근 추가한 할 일을 먼저 표시
+4. 날짜가 지정되지 않은 기존 할 일은 마지막에 표시
+예를 들어 데이터가 다음과 같다면,
+할 일	예정 날짜
+프로젝트 개발	12월 20일
+Kotlin 공부	12월 19일
+GitHub 업로드	12월 20일
+기존 할 일	미지정
+화면에서는 날짜별로 묶기 좋은 순서로 전달되게 돼ㄴ
+*/
 @Dao
 interface TodoDao {
 
     // 모든 할 일 불러오기
     //ORDER BY id DESC : ID가 '큰' 순서대로 정렬한다
-    @Query("SELECT * FROM todo_tasks ORDER BY id DESC")
+    @Query("""
+    SELECT * FROM todo_tasks
+    ORDER BY
+        CASE WHEN dueDate = '' THEN 1 ELSE 0 END ASC,
+        dueDate ASC,
+        id DESC
+""")
     fun getAllTasks(): Flow<List<TodoEntity>>
 
     // 새로운 할 일 추가하기
