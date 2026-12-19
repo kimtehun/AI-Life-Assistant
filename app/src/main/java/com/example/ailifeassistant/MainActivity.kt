@@ -47,6 +47,14 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.lifecycle.ViewModelProvider
 import com.example.ailifeassistant.viewmodel.TodoViewModel
 import androidx.compose.runtime.collectAsState
+import androidx.compose.material3.DatePicker
+import androidx.compose.material3.DatePickerDialog
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberDatePickerState
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneOffset
+import androidx.compose.material3.ExperimentalMaterial3Api
 
 private val PageBackground = Color(0xFFF5F6FA)
 private val MainBlue = Color(0xFF5268D9)
@@ -102,6 +110,7 @@ class MainActivity : ComponentActivity() {
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DashboardScreen(
     todoViewModel: TodoViewModel,
@@ -112,6 +121,15 @@ fun DashboardScreen(
 
     var newTask by remember {
         mutableStateOf("")
+    }
+    //날짜 선택 여부
+    var selectedDate by remember {
+        mutableStateOf(LocalDate.now())
+    }
+
+    //선택한 날짜를 기억하는 상태
+    var showDatePicker by remember {
+        mutableStateOf(false)
     }
 
     Column(
@@ -181,12 +199,26 @@ fun DashboardScreen(
                     )
                 )
 
+                //날짜 선택 버튼 추가
+                TextButton(
+                    onClick = {
+                        showDatePicker = true
+                    }
+                ) {
+                    Text(
+                        text = "예정 날짜: $selectedDate"
+                    )
+                }
+
                 Spacer(modifier = Modifier.height(8.dp))
 
                 Button(
                     onClick = {
                         if (newTask.isNotBlank()) {
-                            todoViewModel.addTask(newTask)
+                            todoViewModel.addTask(
+                                newTask,
+                                selectedDate.toString()
+                            )
                             newTask = ""
                         }
                     },
@@ -382,6 +414,48 @@ fun DashboardScreen(
                     fontSize = 13.sp
                 )
             }
+        }
+    }
+
+    if (showDatePicker) {
+
+        val datePickerState = rememberDatePickerState(
+            initialSelectedDateMillis = selectedDate
+                .atStartOfDay(ZoneOffset.UTC)
+                .toInstant()
+                .toEpochMilli()
+        )
+
+        DatePickerDialog(
+            onDismissRequest = {
+                showDatePicker = false
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        datePickerState.selectedDateMillis?.let {
+                            selectedDate = Instant.ofEpochMilli(it)
+                                .atZone(ZoneOffset.UTC)
+                                .toLocalDate()
+                        }
+
+                        showDatePicker = false
+                    }
+                ) {
+                    Text("확인")
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = {
+                        showDatePicker = false
+                    }
+                ) {
+                    Text("취소")
+                }
+            }
+        ) {
+            DatePicker(state = datePickerState)
         }
     }
 }

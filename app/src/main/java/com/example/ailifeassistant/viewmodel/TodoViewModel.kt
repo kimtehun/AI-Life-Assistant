@@ -12,6 +12,12 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 //ViewModel은 화면에 직접 SQL을 작성하지 않고, DAO에 작업을 요청하는 중간 관리자
+
+/*
+실제로 날짜를 지정하는 기능
+기존에는 다음과 같이 제목만 전달했지만
+이제는 날짜까지 함께 전달한다
+*/
 class TodoViewModel(application: Application) :
     AndroidViewModel(application) {
 
@@ -27,12 +33,15 @@ class TodoViewModel(application: Application) :
         )
 
     // 할 일 추가
-    fun addTask(title: String) {
+    fun addTask(title: String, dueDate: String) {
         if (title.isBlank()) return
 
         viewModelScope.launch {
             todoDao.insertTask(
-                TodoEntity(title = title.trim())
+                TodoEntity(
+                    title = title.trim(),
+                    dueDate = dueDate
+                )
             )
         }
     }
