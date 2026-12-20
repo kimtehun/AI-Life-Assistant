@@ -17,6 +17,9 @@ import kotlinx.coroutines.launch
 실제로 날짜를 지정하는 기능
 기존에는 다음과 같이 제목만 전달했지만
 이제는 날짜까지 함께 전달한다
+
+#3-3 수정한 내용을 실제 데이터베이스에 저장하는 기능
+
 */
 class TodoViewModel(application: Application) :
     AndroidViewModel(application) {
@@ -51,6 +54,36 @@ class TodoViewModel(application: Application) :
         viewModelScope.launch {
             todoDao.updateTask(
                 task.copy(isCompleted = isCompleted)
+            )
+        }
+    }
+
+    /*
+    #3-3 추가됨
+    할 일 제목과 날짜 수정
+
+    기존 할 일 데이터를 기반으로 제목과 날짜만 변경해.
+
+    task.copy(...)부분에 대한 설명
+    따라서 기존의 다음 정보들은 그대로 유지돼.
+    - 할 일 ID
+    - 완료 여부
+    - 기타 기존 데이터
+    그리고 todoDao.updateTask()가 Room 데이터베이스에 변경된 내용을 저장
+    */
+    fun editTask(
+        task: TodoEntity,
+        newTitle: String,
+        newDueDate: String
+    ) {
+        if (newTitle.isBlank()) return
+
+        viewModelScope.launch {
+            todoDao.updateTask(
+                task.copy(
+                    title = newTitle.trim(),
+                    dueDate = newDueDate
+                )
             )
         }
     }

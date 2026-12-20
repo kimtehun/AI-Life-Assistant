@@ -209,6 +209,13 @@ fun DashboardScreen(
         }
     }
 
+    /*
+    #3-3 수정 창에 날짜 선택 기능 추가
+    */
+    var showEditDatePicker by remember {
+        mutableStateOf(false)
+    }
+
     Column(
         modifier = modifier
             .fillMaxSize()
@@ -615,17 +622,37 @@ fun DashboardScreen(
                     )
 
                     Spacer(modifier = Modifier.height(12.dp))
-
-                    Text(
-                        text = "선택 날짜: $editTaskDate"
-                    )
+                    //#3-3에서 교체됨
+                    TextButton(
+                        onClick = {
+                            showEditDatePicker = true
+                        }
+                    ) {
+                        Text(
+                            text = if (editTaskDate.isBlank()) {
+                                "날짜 선택"
+                            } else {
+                                "날짜: $editTaskDate"
+                            }
+                        )
+                    }
                 }
             },
+            //#3-3 수정 창의 저장 버튼을 실제 데이터베이스와 연결을 위해 변경된 코드
             confirmButton = {
                 TextButton(
                     onClick = {
-                        // 다음 단계에서 저장 기능 연결
-                    }
+                        editingTask?.let { task ->
+                            todoViewModel.editTask(
+                                task = task,
+                                newTitle = editTaskTitle,
+                                newDueDate = editTaskDate
+                            )
+                        }
+
+                        editingTask = null
+                    },
+                    enabled = editTaskTitle.isNotBlank()
                 ) {
                     Text("저장")
                 }
@@ -640,6 +667,45 @@ fun DashboardScreen(
                 }
             }
         )
+    }
+
+    if (showEditDatePicker) {
+        val editDatePickerState = rememberDatePickerState()
+
+        DatePickerDialog(
+            onDismissRequest = {
+                showEditDatePicker = false
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        editDatePickerState.selectedDateMillis?.let { millis ->
+                            editTaskDate = Instant.ofEpochMilli(millis)
+                                .atZone(ZoneOffset.UTC)
+                                .toLocalDate()
+                                .toString()
+                        }
+
+                        showEditDatePicker = false
+                    }
+                ) {
+                    Text("확인")
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = {
+                        showEditDatePicker = false
+                    }
+                ) {
+                    Text("취소")
+                }
+            }
+        ) {
+            DatePicker(
+                state = editDatePickerState
+            )
+        }
     }
 }
 
