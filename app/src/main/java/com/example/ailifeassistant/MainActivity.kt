@@ -332,6 +332,9 @@ fun DashboardScreen(
                                     onCheckedChange = { checked ->
                                         todoViewModel.updateTask(task, checked)
                                     },
+                                    onEdit = {
+                                        // 다음 단계에서 수정 창 연결
+                                    },
                                     onDelete = {
                                         todoViewModel.deleteTask(task)
                                     }
@@ -577,11 +580,24 @@ fun SectionTitle(
     }
 }
 
+/*
+#3-1
+이번 기능은 다음 순서로 구현할게.
+1. 각 할 일 오른쪽에 수정 버튼 추가
+2. 수정 버튼을 누르면 수정 화면 표시
+3. 기존 제목과 날짜 불러오기
+4. 변경 후 저장
+5. Room 데이터베이스에 수정 내용 반영
+
+수정 버튼을 연결할 콜백을 추가
+onEdit: () -> Unit 부분
+*/
 @Composable
 fun TaskItem(
     title: String,
     isCompleted: Boolean,
     onCheckedChange: (Boolean) -> Unit,
+    onEdit: () -> Unit,
     onDelete: () -> Unit
 ) {
     Row(
@@ -609,6 +625,16 @@ fun TaskItem(
                 TextDecoration.None
             }
         )
+
+        TextButton(
+            onClick = onEdit
+        ) {
+            Text(
+                text = "수정",
+                color = MainBlue,
+                fontSize = 12.sp
+            )
+        }
 
         TextButton(
             onClick = onDelete
