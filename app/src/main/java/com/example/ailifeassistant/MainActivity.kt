@@ -56,6 +56,9 @@ import java.time.LocalDate
 import java.time.ZoneOffset
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
+import com.example.ailifeassistant.data.TodoEntity
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.material3.AlertDialog
 
 private val PageBackground = Color(0xFFF5F6FA)
 private val MainBlue = Color(0xFF5268D9)
@@ -171,6 +174,39 @@ fun DashboardScreen(
         }
 
         else -> tasks
+    }
+
+    //#3-2 수정할 항목을 기억하도록 하는 변수
+    /*
+        코드 이해
+        - TodoEntity? : 할 일 데이터가 들어갈 수도 있고, 아무것도 없을 수도 있다는 뜻이야.
+        - editingTask = task : 현재 선택한 할 일 전체를 저장해.
+        - 나중에 수정 창을 열 때 제목과 날짜를 기존 데이터에서 불러올 수 있어.
+
+        수정용 임시 데이터 만들기
+            기존 할 일이 있다면
+            수정 버튼을 눌렀을 때 editTaskTitle과 editTaskDate에 기존 정보가 자동으로 들어가고
+
+    */
+    var editingTask by remember {
+        mutableStateOf<TodoEntity?>(null)
+    }
+
+    // 수정할 제목
+    var editTaskTitle by remember {
+        mutableStateOf("")
+    }
+
+    // 수정할 날짜
+    var editTaskDate by remember {
+        mutableStateOf("")
+    }
+
+    LaunchedEffect(editingTask?.id) {
+        editingTask?.let { task ->
+            editTaskTitle = task.title
+            editTaskDate = task.dueDate
+        }
     }
 
     Column(
@@ -333,7 +369,8 @@ fun DashboardScreen(
                                         todoViewModel.updateTask(task, checked)
                                     },
                                     onEdit = {
-                                        // 다음 단계에서 수정 창 연결
+                                        editingTask = task
+
                                     },
                                     onDelete = {
                                         todoViewModel.deleteTask(task)
@@ -554,6 +591,55 @@ fun DashboardScreen(
         ) {
             DatePicker(state = datePickerState)
         }
+    }
+
+    if (editingTask != null) {
+        AlertDialog(
+            onDismissRequest = {
+                editingTask = null
+            },
+            title = {
+                Text("할 일 수정")
+            },
+            text = {
+                Column {
+                    OutlinedTextField(
+                        value = editTaskTitle,
+                        onValueChange = {
+                            editTaskTitle = it
+                        },
+                        label = {
+                            Text("할 일 제목")
+                        },
+                        singleLine = true
+                    )
+
+                    Spacer(modifier = Modifier.height(12.dp))
+
+                    Text(
+                        text = "선택 날짜: $editTaskDate"
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        // 다음 단계에서 저장 기능 연결
+                    }
+                ) {
+                    Text("저장")
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = {
+                        editingTask = null
+                    }
+                ) {
+                    Text("취소")
+                }
+            }
+        )
     }
 }
 
