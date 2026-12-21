@@ -10,6 +10,9 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
 
 //ViewModel은 화면에 직접 SQL을 작성하지 않고, DAO에 작업을 요청하는 중간 관리자
 
@@ -20,6 +23,15 @@ import kotlinx.coroutines.launch
 
 #3-3 수정한 내용을 실제 데이터베이스에 저장하는 기능
 
+#4-1
+StateFlow는 단순히 DB 데이터를 화면에 전달하는 용도로만 사용하는 게 아니야.
+
+저장 상태, 오류 메시지, 로딩 상태 등 화면에 필요한 여러 상태를 전달하는 데에도 사용할 수 있어.
+
+예를 들어 다음과 같은 상태를 전달할 수 있지.
+- 할 일 저장 성공
+- 할 일 저장 실패
+- 제목을 입력하지 않음
 */
 class TodoViewModel(application: Application) :
     AndroidViewModel(application) {
@@ -35,17 +47,53 @@ class TodoViewModel(application: Application) :
             initialValue = emptyList()
         )
 
+    // 저장 결과를 관리하는 StateFlow
+    private val _statusMessage = MutableStateFlow<String?>(null)
+
+    /*
+    상태를 변경할 수 있는 변수 StateFlow
+    String?이므로 문자열 또는 null을 저장할 수 있어.
+    - "할 일이 저장되었습니다." → 성공 메시지
+    - "할 일 저장에 실패했습니다." → 실패 메시지
+    - null → 표시할 메시지 없음
+     */
+    val statusMessage: StateFlow<String?> =
+        _statusMessage.asStateFlow()
+
+    /*
+    ViewModel 외부에서는 상태를 읽을 수 있지만 직접 변경하지 못하도록 공개하는 방식
+
+    */
+    fun clearStatusMessage() {
+        _statusMessage.value = null
+    }
+
     // 할 일 추가
     fun addTask(title: String, dueDate: String) {
-        if (title.isBlank()) return
+
+        if (title.isBlank()) {
+            _statusMessage.value = "할 일 제목을 입력해 주세요."
+            return
+        }
 
         viewModelScope.launch {
-            todoDao.insertTask(
-                TodoEntity(
-                    title = title.trim(),
-                    dueDate = dueDate
+            try {
+                todoDao.insertTask(
+                    TodoEntity(
+                        title = title.trim(),
+                        dueDate = dueDate
+                    )
                 )
-            )
+
+                _statusMessage.value = "할 일이 저장되었습니다."
+            //Coroutine이 취소되었을 때 발생하는 예외를 일반적인 저장 실패로 처리하지 않고 다시 던지는 것
+            //Coroutine의 취소 기능이 정상적으로 작동하도록 유지하는 목적
+            } catch (e: CancellationException) {
+                throw e
+
+            } catch (e: Exception) {
+                _statusMessage.value = "할 일 저장에 실패했습니다."
+            }
         }
     }
 
@@ -71,11 +119,7 @@ class TodoViewModel(application: Application) :
     - 기타 기존 데이터
     그리고 todoDao.updateTask()가 Room 데이터베이스에 변경된 내용을 저장
     */
-    fun editTask(
-        task: TodoEntity,
-        newTitle: String,
-        newDueDate: String
-    ) {
+    fun editTask(task: TodoEntity, newTitle: String, newDueDate: String) {
         if (newTitle.isBlank()) return
 
         viewModelScope.launch {
