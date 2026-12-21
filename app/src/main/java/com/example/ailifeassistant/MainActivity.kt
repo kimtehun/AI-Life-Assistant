@@ -59,6 +59,8 @@ import androidx.compose.material3.FilterChip
 import com.example.ailifeassistant.data.TodoEntity
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 
 private val PageBackground = Color(0xFFF5F6FA)
 private val MainBlue = Color(0xFF5268D9)
@@ -110,6 +112,12 @@ ex)
 3.날짜
 해당 필터를 누르면 필터에 해당되는 목록만 표시
 
+#4-2
+Snackbar 연결하기
+- 할 일 저장 성공 → "할 일이 저장되었습니다."
+- 제목을 입력하지 않고 추가 → "할 일 제목을 입력해 주세요."
+- DB 저장 실패 → "할 일 저장에 실패했습니다."
+
 */
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -121,12 +129,23 @@ class MainActivity : ComponentActivity() {
 
         setContent {
             AILifeAssistantTheme {
+
+                val snackbarHostState = remember {
+                    SnackbarHostState()
+                }
+
                 Scaffold(
                     modifier = Modifier.fillMaxSize(),
-                    containerColor = PageBackground
+                    containerColor = PageBackground,
+                    snackbarHost = {
+                        SnackbarHost(
+                            hostState = snackbarHostState
+                        )
+                    }
                 ) { innerPadding ->
                     DashboardScreen(
                         todoViewModel = todoViewModel,
+                        snackbarHostState = snackbarHostState,
                         modifier = Modifier.padding(innerPadding)
                     )
                 }
@@ -139,10 +158,28 @@ class MainActivity : ComponentActivity() {
 @Composable
 fun DashboardScreen(
     todoViewModel: TodoViewModel,
+    snackbarHostState: SnackbarHostState,
     modifier: Modifier = Modifier
 ) {
 
     val tasks by todoViewModel.tasks.collectAsState()
+
+    val statusMessage by todoViewModel.statusMessage.collectAsState()
+
+    /*
+    LaunchedEffect
+    - statusMessage가 변경되면 실행돼.
+    - 메시지가 null이 아니면 Snackbar를 표시해.
+    - 메시지 표시가 끝나면 ViewModel의 메시지를 초기화해.
+
+    즉, ViewModel은 결과를 전달하고 Compose는 그 결과를 화면에 보여주는 역할을 담당하는 것
+    */
+    LaunchedEffect(statusMessage) {
+        statusMessage?.let { message ->
+            snackbarHostState.showSnackbar(message)
+            todoViewModel.clearStatusMessage()
+        }
+    }
 
     var newTask by remember {
         mutableStateOf("")
@@ -319,13 +356,23 @@ fun DashboardScreen(
 
                 Spacer(modifier = Modifier.height(8.dp))
 
+                //기존에는 제목이 비어 있으면 ViewModel의 addTask() 자체가 호출되지 않았어.
+                //그러면 ViewModel에 작성한 다음 검증 코드도 실행되지 않겠지?
+                /*
+                    ToDoViewModel.kt 참고
+                    if (title.isBlank()) {
+                    _statusMessage.value = "할 일 제목을 입력해 주세요."
+                    return
+                */
+                //이제는 빈 제목이어도 ViewModel까지 전달하므로 입력 오류 메시지를 표시할 수 있어
                 Button(
                     onClick = {
+                        todoViewModel.addTask(
+                            newTask,
+                            selectedDate.toString()
+                        )
+
                         if (newTask.isNotBlank()) {
-                            todoViewModel.addTask(
-                                newTask,
-                                selectedDate.toString()
-                            )
                             newTask = ""
                         }
                     },
