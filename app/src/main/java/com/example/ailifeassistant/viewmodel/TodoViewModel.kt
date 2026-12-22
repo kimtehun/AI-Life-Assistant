@@ -154,7 +154,17 @@ class TodoViewModel(application: Application) :
     // 할 일 삭제
     fun deleteTask(task: TodoEntity) {
         viewModelScope.launch {
-            todoDao.deleteTask(task)
+            try {
+                todoDao.deleteTask(task)
+
+                _statusMessage.value = "할 일이 삭제되었습니다."
+
+            } catch (e: CancellationException) {
+                throw e
+
+            } catch (e: Exception) {
+                _statusMessage.value = "할 일 삭제에 실패했습니다."
+            }
         }
     }
 }
