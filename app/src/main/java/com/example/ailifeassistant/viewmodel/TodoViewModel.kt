@@ -117,11 +117,20 @@ class TodoViewModel(application: Application) :
     }
 
     // 완료 상태 변경
+    //#5-3 기존 코드에서 예외처리 완료된 코드
     fun updateTask(task: TodoEntity, isCompleted: Boolean) {
         viewModelScope.launch {
-            todoDao.updateTask(
-                task.copy(isCompleted = isCompleted)
-            )
+            try {
+                todoDao.updateTask(
+                    task.copy(isCompleted = isCompleted)
+                )
+
+            } catch (e: CancellationException) {
+                throw e
+
+            } catch (e: Exception) {
+                _statusMessage.value = "할 일 상태 변경에 실패했습니다."
+            }
         }
     }
 
@@ -138,16 +147,31 @@ class TodoViewModel(application: Application) :
     - 기타 기존 데이터
     그리고 todoDao.updateTask()가 Room 데이터베이스에 변경된 내용을 저장
     */
+    //#5-3 기존 코드에서 예외처리 완료된 코드
     fun editTask(task: TodoEntity, newTitle: String, newDueDate: String) {
         if (newTitle.isBlank()) return
 
         viewModelScope.launch {
-            todoDao.updateTask(
-                task.copy(
-                    title = newTitle.trim(),
-                    dueDate = newDueDate
+            try {
+                /*
+                todoDao.updateTask()
+                => suspend 함수이므로 Coroutine 또는 다른 suspend 함수 내부에서 호출이 되어야 한다
+                */
+                todoDao.updateTask(
+                    task.copy(
+                        title = newTitle.trim(),
+                        dueDate = newDueDate
+                    )
                 )
-            )
+
+                _statusMessage.value = "할 일이 수정되었습니다."
+
+            } catch (e: CancellationException) {
+                throw e
+
+            } catch (e: Exception) {
+                _statusMessage.value = "할 일 수정에 실패했습니다."
+            }
         }
     }
 
