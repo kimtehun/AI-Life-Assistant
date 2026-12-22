@@ -68,6 +68,21 @@ class TodoViewModel(application: Application) :
         _statusMessage.value = null
     }
 
+    //할 일 저장 중 로딩 상태 표시를 구현 선언
+    private val _isLoading = MutableStateFlow(false)
+
+    /*
+    isLoading의 역할
+    isLoading은 저장 작업의 진행 여부만 담당하는 상태 변수야.
+        상황	isLoading
+        저장 전	false
+        저장 시작	true
+        저장 성공	false
+        저장 실패	false
+*/
+    val isLoading: StateFlow<Boolean> =
+        _isLoading.asStateFlow()
+
     // 할 일 추가
     fun addTask(title: String, dueDate: String) {
 
@@ -93,6 +108,10 @@ class TodoViewModel(application: Application) :
 
             } catch (e: Exception) {
                 _statusMessage.value = "할 일 저장에 실패했습니다."
+            //Coroutine 취소 시에도 finally가 실행되며
+            // CancellationException을 다시 던지는 기존 흐름은 유지해야 한다
+            } finally {
+                _isLoading.value = false
             }
         }
     }

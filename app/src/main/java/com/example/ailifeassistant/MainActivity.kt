@@ -59,6 +59,7 @@ import androidx.compose.material3.FilterChip
 import com.example.ailifeassistant.data.TodoEntity
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 
@@ -163,6 +164,10 @@ fun DashboardScreen(
 ) {
 
     val tasks by todoViewModel.tasks.collectAsState()
+
+    //#5-1
+    //할 일 저장중에 로딩을 표시하는 버튼에 활성화 / 비활성화를 제어하기 위함
+    val isLoading by todoViewModel.isLoading.collectAsState()
 
     val statusMessage by todoViewModel.statusMessage.collectAsState()
 
@@ -376,9 +381,19 @@ fun DashboardScreen(
                             newTask = ""
                         }
                     },
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier.fillMaxWidth(),
+                    enabled = !isLoading
                 ) {
-                    Text("할 일 추가")
+                    if(isLoading){
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(20.dp),
+                            strokeWidth = 2.dp
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text("저장 중...")
+                    } else {
+                        Text("할 일 추가")
+                    }
                 }
 
                 Spacer(modifier = Modifier.height(16.dp))
