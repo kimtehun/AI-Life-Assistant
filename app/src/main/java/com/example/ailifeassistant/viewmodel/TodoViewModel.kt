@@ -83,6 +83,53 @@ class TodoViewModel(application: Application) :
     val isLoading: StateFlow<Boolean> =
         _isLoading.asStateFlow()
 
+
+    /*
+        #5-4
+        공통 예외 처리 함수 만들기
+        그래서 TodoViewModel.kt 클래스 내부에 다음과 같은 함수를 추가한다
+            - suspend () -> Unit: suspend 함수를 전달받는 람다 타입
+            - action(): 전달받은 작업 실행
+            - errorMessage: 작업마다 다른 오류 메시지 전달
+
+        action: suspend () -> Unit
+        왜 일반적인 () -> Unit이 아니라 suspend () -> Unit으로 선언했을까?
+        답은 전달받는 작업 안에서 suspend 함수인 Room DAO를 호출할 수 있도록 하기 위해서
+        (suspend는 람다 내부에서 다른 suspend 함수를 호출할 수 있도록 선언하는 역할)
+        만약에 suspend를 붙이지않으면 suspend 함수인 todoDao.deleteTask()를 직접 호출할 수 없다
+        하지만 suspend라는 키워드를 붙임으로서 일반 함수 / suspend 함수 를 호출 가능한다는 것이고
+        이는 반드시 suspend 실행환경에서 호출해야 한다
+        주의할 점은 suspend가 코루틴을 자동으로 생성시켜주지 않는다는 것이다
+        실제 호출은 이전에 이 코드를 호출한 viewModelScope.launch에서 이루어지고 있다는 것이다
+        한마디로 이미 코루틴이 생성된 상태에서 불려지고 있다는 것
+
+        suspend는 해당 함수가 실행 도중 일시 중단될 수 있도록 허용하는 키워드일뿐이다
+            개념	        역할
+            suspend	    함수의 일시 중단 가능 여부
+            launch  	새로운 Coroutine 시작
+            return true	함수의 반환값 지정
+    */
+    private suspend fun executeWithErrorHandling(
+        errorMessage: String,
+        action: suspend () -> Unit
+    ): Boolean {
+        return try {
+            action()
+            true
+
+        //Coroutine이 취소되었을 때 발생하는 예외를 일반적인 저장 실패로 처리하지 않고 다시 던지는 것
+        //Coroutine의 취소 기능이 정상적으로 작동하도록 유지하는 목적
+        } catch (e: CancellationException) {
+            throw e
+
+        } catch (e: Exception) {
+            _statusMessage.value = errorMessage
+            //Coroutine 취소 시에도 finally가 실행되며
+            // CancellationException을 다시 던지는 기존 흐름은 유지해야 한다
+            false
+        }
+    }
+
     // 할 일 추가
     fun addTask(title: String, dueDate: String) {
 
@@ -92,24 +139,24 @@ class TodoViewModel(application: Application) :
         }
 
         viewModelScope.launch {
+            _isLoading.value = true
+
             try {
-                todoDao.insertTask(
-                    TodoEntity(
-                        title = title.trim(),
-                        dueDate = dueDate
+                val success = executeWithErrorHandling(
+                    "할 일 저장에 실패했습니다."
+                ) {
+                    todoDao.insertTask(
+                        TodoEntity(
+                            title = title.trim(),
+                            dueDate = dueDate
+                        )
                     )
-                )
+                }
 
-                _statusMessage.value = "할 일이 저장되었습니다."
-            //Coroutine이 취소되었을 때 발생하는 예외를 일반적인 저장 실패로 처리하지 않고 다시 던지는 것
-            //Coroutine의 취소 기능이 정상적으로 작동하도록 유지하는 목적
-            } catch (e: CancellationException) {
-                throw e
+                if (success) {
+                    _statusMessage.value = "할 일이 저장되었습니다."
+                }
 
-            } catch (e: Exception) {
-                _statusMessage.value = "할 일 저장에 실패했습니다."
-            //Coroutine 취소 시에도 finally가 실행되며
-            // CancellationException을 다시 던지는 기존 흐름은 유지해야 한다
             } finally {
                 _isLoading.value = false
             }
@@ -120,16 +167,12 @@ class TodoViewModel(application: Application) :
     //#5-3 기존 코드에서 예외처리 완료된 코드
     fun updateTask(task: TodoEntity, isCompleted: Boolean) {
         viewModelScope.launch {
-            try {
+            executeWithErrorHandling(
+                "할 일 상태 변경에 실패했습니다."
+            ) {
                 todoDao.updateTask(
                     task.copy(isCompleted = isCompleted)
                 )
-
-            } catch (e: CancellationException) {
-                throw e
-
-            } catch (e: Exception) {
-                _statusMessage.value = "할 일 상태 변경에 실패했습니다."
             }
         }
     }
@@ -152,7 +195,9 @@ class TodoViewModel(application: Application) :
         if (newTitle.isBlank()) return
 
         viewModelScope.launch {
-            try {
+            val success = executeWithErrorHandling(
+                "할 일 수정에 실패했습니다."
+            ) {
                 /*
                 todoDao.updateTask()
                 => suspend 함수이므로 Coroutine 또는 다른 suspend 함수 내부에서 호출이 되어야 한다
@@ -163,14 +208,10 @@ class TodoViewModel(application: Application) :
                         dueDate = newDueDate
                     )
                 )
+            }
 
+            if (success) {
                 _statusMessage.value = "할 일이 수정되었습니다."
-
-            } catch (e: CancellationException) {
-                throw e
-
-            } catch (e: Exception) {
-                _statusMessage.value = "할 일 수정에 실패했습니다."
             }
         }
     }
@@ -178,19 +219,18 @@ class TodoViewModel(application: Application) :
     // 할 일 삭제
     fun deleteTask(task: TodoEntity) {
         viewModelScope.launch {
-            try {
+            val success = executeWithErrorHandling(
+                "할 일 삭제에 실패했습니다."
+            ) {
                 todoDao.deleteTask(task)
+            }
 
+            if (success) {
                 _statusMessage.value = "할 일이 삭제되었습니다."
-
-            } catch (e: CancellationException) {
-                throw e
-
-            } catch (e: Exception) {
-                _statusMessage.value = "할 일 삭제에 실패했습니다."
             }
         }
     }
+
 }
 
 /*
