@@ -60,6 +60,7 @@ import com.example.ailifeassistant.data.TodoEntity
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 
@@ -170,6 +171,16 @@ fun DashboardScreen(
     val isLoading by todoViewModel.isLoading.collectAsState()
 
     val statusMessage by todoViewModel.statusMessage.collectAsState()
+
+    val today = LocalDate.now().toString()
+    val tomorrow = LocalDate.now().plusDays(1).toString()
+
+    val upcomingTasks = tasks
+        .filter { task ->
+            task.dueDate.isNotBlank() &&
+                    task.dueDate >= today
+        }
+        .sortedBy { it.dueDate }
 
     /*
     LaunchedEffect
@@ -463,6 +474,15 @@ fun DashboardScreen(
 
         Spacer(modifier = Modifier.height(28.dp))
 
+        /*
+        #6-1
+        대시보드 기능 확장
+            현재 할 일 관리 기능은 추가·수정·삭제·완료 체크·날짜별 관리까지 구현했어.
+            다음은 대시보드의 정적인 영역을 실제 기능으로 바꾸자
+
+        1. 다가오는 일정
+        기존 할 일 데이터에서 오늘 이후의 일정을 가져와 표시하기
+        */
         // 다가오는 일정
         SectionTitle(
             title = "다가오는 일정",
@@ -481,40 +501,60 @@ fun DashboardScreen(
             Column(
                 modifier = Modifier.padding(18.dp)
             ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Surface(
-                        shape = RoundedCornerShape(12.dp),
-                        color = Color(0xFFE9EDFF)
-                    ) {
-                        Text(
-                            text = "오늘",
-                            modifier = Modifier.padding(
-                                horizontal = 12.dp,
-                                vertical = 10.dp
-                            ),
-                            color = MainBlue,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 13.sp
-                        )
-                    }
+                if (upcomingTasks.isEmpty()) {
 
-                    Spacer(modifier = Modifier.width(14.dp))
+                    Text(
+                        text = "예정된 일정이 없습니다.",
+                        color = SubText,
+                        fontSize = 14.sp
+                    )
 
-                    Column {
-                        Text(
-                            text = "프로젝트 개발",
-                            fontWeight = FontWeight.SemiBold,
-                            color = DarkText,
-                            fontSize = 15.sp
-                        )
+                } else {
 
-                        Text(
-                            text = "AI 생활 도우미 앱 만들기",
-                            color = SubText,
-                            fontSize = 13.sp
-                        )
+                    upcomingTasks.forEachIndexed { index, task ->
+
+                        val dateLabel = when (task.dueDate) {
+                            today -> "오늘"
+                            tomorrow -> "내일"
+                            else -> task.dueDate
+                        }
+
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Surface(
+                                shape = RoundedCornerShape(12.dp),
+                                color = Color(0xFFE9EDFF)
+                            ) {
+                                Text(
+                                    text = dateLabel,
+                                    modifier = Modifier.padding(
+                                        horizontal = 12.dp,
+                                        vertical = 10.dp
+                                    ),
+                                    color = MainBlue,
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 13.sp
+                                )
+                            }
+
+                            Spacer(modifier = Modifier.width(14.dp))
+
+                            Text(
+                                text = task.title,
+                                fontWeight = FontWeight.SemiBold,
+                                color = DarkText,
+                                fontSize = 15.sp
+                            )
+                        }
+
+                        if (index != upcomingTasks.lastIndex) {
+                            Spacer(modifier = Modifier.height(14.dp))
+                            ㄴHorizontalDivider(
+                                color = Color(0xFFF0F1F5)
+                            )
+                            Spacer(modifier = Modifier.height(14.dp))
+                        }
                     }
                 }
             }
