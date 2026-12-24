@@ -5,6 +5,7 @@ import androidx.room.Delete
 import androidx.room.Insert
 import androidx.room.Query
 import kotlinx.coroutines.flow.Flow
+import androidx.room.Update
 
 /*
 #7-1
@@ -17,12 +18,18 @@ import kotlinx.coroutines.flow.Flow
     - Flow<List<MemoEntity>> : 메모 데이터 변경을 지속적으로 관찰
     - @Insert : 메모 저장
     - @Delete : 메모 삭제
+
+#7-3
+
 */
 @Dao
 interface MemoDao {
 
     @Query("SELECT * FROM memos ORDER BY createdAt DESC")
     fun getAllMemos(): Flow<List<MemoEntity>>
+
+    @Update
+    suspend fun updateMemo(memo: MemoEntity)
 
     @Insert
     suspend fun insertMemo(memo: MemoEntity)

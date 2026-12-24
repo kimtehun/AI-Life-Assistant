@@ -68,6 +68,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
+import com.example.ailifeassistant.data.MemoEntity
+import androidx.compose.material.icons.filled.Edit
 
 private val PageBackground = Color(0xFFF5F6FA)
 private val MainBlue = Color(0xFF5268D9)
@@ -295,6 +297,26 @@ fun DashboardScreen(
     */
     var showEditDatePicker by remember {
         mutableStateOf(false)
+    }
+
+    /*
+    #7-3
+    메모 수정 UI 만들기
+    좋아. 이제 메모 수정 기능의 마지막 단계인 화면(UI) 연결을 진행하자.
+    앞 단계에서 MemoDao와 MemoViewModel에 수정 함수를 추가했으니,
+    이번에는 메모 카드에 수정 버튼을 만들고 수정 창을 띄울 거야.
+
+    메모 카드에 수정 버튼 추가
+
+    */
+    //현재 수정할 메모 객체
+    var editingMemo by remember {
+        mutableStateOf<MemoEntity?>(null)
+    }
+
+    //수정 창에 입력할 내용
+    var editContent by remember {
+        mutableStateOf("")
     }
 
     Column(
@@ -727,7 +749,19 @@ fun DashboardScreen(
                                 color = DarkText,
                                 fontSize = 15.sp
                             )
-
+                            //#7-3 메모 카드에 수정 버튼 추가
+                            IconButton(
+                                onClick = {
+                                    editingMemo = memo
+                                    editContent = memo.content
+                                }
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Edit,
+                                    contentDescription = "메모 수정",
+                                    tint = Color.Gray
+                                )
+                            }
                             IconButton(
                                 onClick = {
                                     memoViewModel.deleteMemo(memo)
@@ -742,6 +776,54 @@ fun DashboardScreen(
                         }
                     }
                 }
+            }
+            //#7-3 수정 창 만들기
+            if (editingMemo != null) {
+                AlertDialog(
+                    onDismissRequest = {
+                        editingMemo = null
+                    },
+                    title = {
+                        Text("메모 수정")
+                    },
+                    text = {
+                        OutlinedTextField(
+                            value = editContent,
+                            onValueChange = {
+                                editContent = it
+                            },
+                            modifier = Modifier.fillMaxWidth(),
+                            placeholder = {
+                                Text("메모 내용을 입력하세요.")
+                            }
+                        )
+                    },
+                    confirmButton = {
+                        TextButton(
+                            onClick = {
+                                editingMemo?.let { memo ->
+                                    memoViewModel.updateMemo(
+                                        memo,
+                                        editContent
+                                    )
+                                }
+                                editingMemo = null
+                            },
+                            enabled = editContent.isNotBlank()
+                        ) {
+                            Text("저장")
+                        }
+                    },
+                    dismissButton = {
+                        TextButton(
+                            onClick = {
+                                editingMemo = null
+                            }
+                        ) {
+                            Text("취소")
+                        }
+                    }
+                )
             }
         }
     }

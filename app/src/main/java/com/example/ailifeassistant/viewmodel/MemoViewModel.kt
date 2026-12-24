@@ -48,4 +48,25 @@ class MemoViewModel(application: Application) :
             memoDao.deleteMemo(memo)
         }
     }
+
+    /*
+    #7-3
+    핵심은 copy()
+    MemoEntity는 데이터 클래스이므로 기존 메모의 ID와 작성 시간은 유지하면서 내용만 변경할 수 있어.
+    예를들면
+    memo.copy(content = "수정된 메모")는
+    기존 객체를 직접 변경하는 대신 새로운 데이터 객체를 만들어 DAO에 전달하는 방식이야.
+    */
+    // 메모 수정
+    fun updateMemo(memo: MemoEntity, newContent: String) {
+        if (newContent.isBlank()) {
+            return
+        }
+
+        viewModelScope.launch {
+            memoDao.updateMemo(
+                memo.copy(content = newContent.trim())
+            )
+        }
+    }
 }
