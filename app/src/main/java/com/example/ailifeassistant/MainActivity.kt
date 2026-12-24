@@ -120,6 +120,13 @@ Snackbar 연결하기
 - 제목을 입력하지 않고 추가 → "할 일 제목을 입력해 주세요."
 - DB 저장 실패 → "할 일 저장에 실패했습니다."
 
+#7-1 최근 메모 기능 개발
+1. 메모 데이터 구조 만들기
+2. Room DAO 만들기
+3. 기존 데이터베이스에 메모 테이블 추가
+4. MemoViewModel 만들기
+5. 메모 작성·삭제 기능 구현
+6. 대시보드에 최근 메모 표시
 */
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -550,7 +557,7 @@ fun DashboardScreen(
 
                         if (index != upcomingTasks.lastIndex) {
                             Spacer(modifier = Modifier.height(14.dp))
-                            ㄴHorizontalDivider(
+                            HorizontalDivider(
                                 color = Color(0xFFF0F1F5)
                             )
                             Spacer(modifier = Modifier.height(14.dp))

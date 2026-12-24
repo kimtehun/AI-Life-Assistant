@@ -24,16 +24,22 @@ Room 데이터베이스의 설정이야.
 기존 데이터를 삭제하고 새로 만드는 방식이 아니라, 기존 테이블에 날짜 열 하나를 추가하는 방식으로 진행한다는 말
 
 기존 할 일들의 dueDate에는 빈 문자열이 들어가므로 기존 데이터도 보존할 수 있어.
+
+#7-1
+3. 기존 데이터베이스에 메모 테이블 추가
+Entity 등록 -> MemoDao 연결 -> Migration 추가 -> Migration 등록
 */
 @Database(
-    entities = [TodoEntity::class],
-    version = 2,
+    entities = [TodoEntity::class, MemoEntity::class],
+    version = 3,
     exportSchema = false
 )
 abstract class TodoDatabase : RoomDatabase() {
 
     //앞에서 만든 DAO를 데이터베이스에서 사용할 수 있도록 연결해 주는 부분이다
     abstract fun todoDao(): TodoDao
+    //-MemoDao 연결
+    abstract fun memoDao(): MemoDao
 
     companion object {
 
@@ -50,6 +56,21 @@ abstract class TodoDatabase : RoomDatabase() {
             }
         }
 
+        //Migration 추가
+        private val MIGRATION_2_3 = object : Migration(2, 3) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    """
+            CREATE TABLE IF NOT EXISTS memos (
+                id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                content TEXT NOT NULL,
+                createdAt INTEGER NOT NULL
+            )
+            """.trimIndent()
+                )
+            }
+        }
+
         //실제 데이터베이스를 생성하거나 기존 데이터베이스를 불러오는 부분
         fun getDatabase(context: Context): TodoDatabase {
 
@@ -60,7 +81,11 @@ abstract class TodoDatabase : RoomDatabase() {
                     TodoDatabase::class.java,
                     "ai_life_assistant_database"
                 )
-                    .addMigrations(MIGRATION_1_2)
+                    //Migration 등록 (코드 수정)
+                    .addMigrations(
+                        MIGRATION_1_2,
+                        MIGRATION_2_3
+                    )
                     .build()
 
                 INSTANCE = instance
