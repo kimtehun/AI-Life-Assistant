@@ -63,6 +63,11 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import com.example.ailifeassistant.viewmodel.MemoViewModel
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Delete
 
 private val PageBackground = Color(0xFFF5F6FA)
 private val MainBlue = Color(0xFF5268D9)
@@ -136,6 +141,9 @@ class MainActivity : ComponentActivity() {
         val todoViewModel =
             ViewModelProvider(this)[TodoViewModel::class.java]
 
+        val memoViewModel =
+            ViewModelProvider(this)[MemoViewModel::class.java]
+
         setContent {
             AILifeAssistantTheme {
 
@@ -154,6 +162,7 @@ class MainActivity : ComponentActivity() {
                 ) { innerPadding ->
                     DashboardScreen(
                         todoViewModel = todoViewModel,
+                        memoViewModel = memoViewModel,
                         snackbarHostState = snackbarHostState,
                         modifier = Modifier.padding(innerPadding)
                     )
@@ -167,11 +176,15 @@ class MainActivity : ComponentActivity() {
 @Composable
 fun DashboardScreen(
     todoViewModel: TodoViewModel,
+    memoViewModel: MemoViewModel,
     snackbarHostState: SnackbarHostState,
     modifier: Modifier = Modifier
 ) {
-
+    //데이터베이스에 저장된 할일를 TodoViewModel에서 가져와 Compose 화면에서 관찰하는 변수
     val tasks by todoViewModel.tasks.collectAsState()
+
+    //데이터베이스에 저장된 메모를 MemoViewModel에서 가져와 Compose 화면에서 관찰하는 변수
+    val memos by memoViewModel.memos.collectAsState()
 
     //#5-1
     //할 일 저장중에 로딩을 표시하는 버튼에 활성화 / 비활성화를 제어하기 위함
@@ -267,6 +280,14 @@ fun DashboardScreen(
             editTaskTitle = task.title
             editTaskDate = task.dueDate
         }
+    }
+
+    /*
+    #7-2
+    사용자가 입력하는 메모 내용을 기억하는 상태 변수
+    */
+    var memoInput by remember {
+        mutableStateOf("")
     }
 
     /*
@@ -631,7 +652,22 @@ fun DashboardScreen(
 
         Spacer(modifier = Modifier.height(28.dp))
 
-        // 최근 메모
+        //
+        /*
+        #7-2 최근 메모
+        좋아. 현재 코드는 메모 하나를 직접 작성해 둔 정적인 Card야.
+        이제 이 부분을 Room 데이터베이스에서 가져온 실제 메모 목록으로 바꿔보자.
+        현재 MemoEntity에는 제목이 따로 없고 content 하나만 있으므로, 우선 메모 내용을 표시하는 형태로 구현할게.
+
+        3. 이번 코드에서 알아둘 개념
+        코드	역할
+        memos.isEmpty()	    메모가 비어 있는지 확인
+        memos.take(5)	    최신 메모 중 최대 5개 선택
+        forEach             메모 하나씩 반복
+        memo.content	    해당 메모의 실제 내용
+
+        참고로 MemoDao에서 이미 ORDER BY createdAt DESC로 정렬했기 때문에 최신 메모가 먼저 표시돼.
+        */
         SectionTitle(
             title = "최근 메모",
             description = "기록한 내용을 빠르게 확인하세요"
@@ -639,30 +675,73 @@ fun DashboardScreen(
 
         Spacer(modifier = Modifier.height(12.dp))
 
-        Card(
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(18.dp),
-            colors = CardDefaults.cardColors(
-                containerColor = Color.White
-            )
+        Column(
+            verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            Column(
-                modifier = Modifier.padding(18.dp)
+            OutlinedTextField(
+                value = memoInput,
+                onValueChange = { memoInput = it },
+                modifier = Modifier.fillMaxWidth(),
+                placeholder = {
+                    Text("기억할 내용을 입력하세요.")
+                },
+                minLines = 2,
+                maxLines = 4
+            )
+            //#7-2메모 저장 기능 연결
+            Button(
+                onClick = {
+                    memoViewModel.addMemo(memoInput)
+                    memoInput = ""
+                },
+                enabled = memoInput.isNotBlank(),
+                modifier = Modifier.fillMaxWidth()
             ) {
+                Text("메모 추가")
+            }
+            if (memos.isEmpty()) {
                 Text(
-                    text = "첫 번째 프로젝트",
-                    fontWeight = FontWeight.SemiBold,
-                    color = DarkText,
-                    fontSize = 15.sp
-                )
-
-                Spacer(modifier = Modifier.height(6.dp))
-
-                Text(
-                    text = "AI 생활 도우미 앱 개발을 시작했다.",
+                    text = "아직 작성된 메모가 없습니다.",
                     color = SubText,
                     fontSize = 13.sp
                 )
+            } else {
+                memos.take(5).forEach { memo ->
+                    Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(18.dp),
+                        colors = CardDefaults.cardColors(
+                            containerColor = Color.White
+                        )
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(18.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = memo.content,
+                                modifier = Modifier.weight(1f),
+                                fontWeight = FontWeight.SemiBold,
+                                color = DarkText,
+                                fontSize = 15.sp
+                            )
+
+                            IconButton(
+                                onClick = {
+                                    memoViewModel.deleteMemo(memo)
+                                }
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Delete,
+                                    contentDescription = "메모 삭제",
+                                    tint = Color.Gray
+                                )
+                            }
+                        }
+                    }
+                }
             }
         }
     }
