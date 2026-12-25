@@ -194,6 +194,20 @@ fun DashboardScreen(
 
     val statusMessage by todoViewModel.statusMessage.collectAsState()
 
+    //#8-1  메모 검색 기능 추가
+
+    //검색 상태를 나타내는 변수 추가
+    var searchQuery by remember {
+        mutableStateOf("")
+    }
+
+    val filteredMemos = memos.filter { memo ->
+        memo.content.contains(
+            searchQuery,
+            ignoreCase = true
+        )
+    }
+
     val today = LocalDate.now().toString()
     val tomorrow = LocalDate.now().plusDays(1).toString()
 
@@ -700,6 +714,17 @@ fun DashboardScreen(
         Column(
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
+            //#8-1 메모 검색창 추가
+            OutlinedTextField(
+                value = searchQuery,
+                onValueChange = { searchQuery = it },
+                modifier = Modifier.fillMaxWidth(),
+                placeholder = {
+                    Text("메모 검색")
+                },
+                singleLine = true
+            )
+
             OutlinedTextField(
                 value = memoInput,
                 onValueChange = { memoInput = it },
@@ -721,14 +746,19 @@ fun DashboardScreen(
             ) {
                 Text("메모 추가")
             }
-            if (memos.isEmpty()) {
+            //#8-1 메모 목록 변경
+            if (filteredMemos.isEmpty()) {
                 Text(
-                    text = "아직 작성된 메모가 없습니다.",
+                    text = if (searchQuery.isBlank()) {
+                        "아직 작성된 메모가 없습니다."
+                    } else {
+                        "검색 결과가 없습니다."
+                    },
                     color = SubText,
                     fontSize = 13.sp
                 )
             } else {
-                memos.take(5).forEach { memo ->
+                filteredMemos.take(5).forEach { memo ->
                     Card(
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(18.dp),
@@ -742,13 +772,25 @@ fun DashboardScreen(
                                 .padding(18.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Text(
-                                text = memo.content,
-                                modifier = Modifier.weight(1f),
-                                fontWeight = FontWeight.SemiBold,
-                                color = DarkText,
-                                fontSize = 15.sp
-                            )
+                            //#8-1에서 수정된 코드 ( 메모 내용 아래 작성된 날짜와 시간이 표기 되는 코드 )
+                            Column(
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                Text(
+                                    text = memo.content,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = DarkText,
+                                    fontSize = 15.sp
+                                )
+
+                                Spacer(modifier = Modifier.height(6.dp))
+
+                                Text(
+                                    text = formatMemoDate(memo.createdAt),
+                                    color = SubText,
+                                    fontSize = 11.sp
+                                )
+                            }
                             //#7-3 메모 카드에 수정 버튼 추가
                             IconButton(
                                 onClick = {
@@ -1068,4 +1110,16 @@ fun TaskItem(
             )
         }
     }
+}
+/*
+#8-1 메모 작성 날짜 / 시간 표시 구현
+
+*/
+fun formatMemoDate(timestamp: Long): String {
+    val formatter = java.text.SimpleDateFormat(
+        "yyyy.MM.dd HH:mm",
+        java.util.Locale.KOREA
+    )
+
+    return formatter.format(java.util.Date(timestamp))
 }
