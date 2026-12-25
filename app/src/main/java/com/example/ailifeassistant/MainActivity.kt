@@ -70,6 +70,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
 import com.example.ailifeassistant.data.MemoEntity
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.ui.text.style.TextOverflow
 
 private val PageBackground = Color(0xFFF5F6FA)
 private val MainBlue = Color(0xFF5268D9)
@@ -331,6 +332,15 @@ fun DashboardScreen(
     //수정 창에 입력할 내용
     var editContent by remember {
         mutableStateOf("")
+    }
+
+    /*
+    #8-2
+    메모 삭제 확인 기능 추가
+    */
+    //메모 삭제 확인 기능 변수
+    var deletingMemo by remember {
+        mutableStateOf<MemoEntity?>(null)
     }
 
     Column(
@@ -776,11 +786,15 @@ fun DashboardScreen(
                             Column(
                                 modifier = Modifier.weight(1f)
                             ) {
+                                //#8-2 메모 내용이 길어졌을 때 화면을 깔끔하게 유지하는 기능
                                 Text(
                                     text = memo.content,
                                     fontWeight = FontWeight.SemiBold,
                                     color = DarkText,
-                                    fontSize = 15.sp
+                                    fontSize = 15.sp,
+                                    //#8-2 최대높이 3줄, 오버플로우시 ... 처리 추가 선언
+                                    maxLines = 3,
+                                    overflow = TextOverflow.Ellipsis
                                 )
 
                                 Spacer(modifier = Modifier.height(6.dp))
@@ -804,9 +818,10 @@ fun DashboardScreen(
                                     tint = Color.Gray
                                 )
                             }
+                            //#8-2 삭제 버튼 변경
                             IconButton(
                                 onClick = {
-                                    memoViewModel.deleteMemo(memo)
+                                    deletingMemo = memo
                                 }
                             ) {
                                 Icon(
@@ -1019,6 +1034,43 @@ fun DashboardScreen(
             )
         }
     }
+
+    //#8-2 삭제 확인 다이얼로그
+    if (deletingMemo != null) {
+        AlertDialog(
+            onDismissRequest = {
+                deletingMemo = null
+            },
+            title = {
+                Text("메모 삭제")
+            },
+            text = {
+                Text("이 메모를 정말 삭제하시겠습니까?")
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        deletingMemo?.let { memo ->
+                            memoViewModel.deleteMemo(memo)
+                        }
+                        deletingMemo = null
+                    }
+                ) {
+                    Text("삭제")
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = {
+                        deletingMemo = null
+                    }
+                ) {
+                    Text("취소")
+                }
+            }
+        )
+    }
+
 }
 
 @Composable
