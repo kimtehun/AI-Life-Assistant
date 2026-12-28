@@ -72,6 +72,7 @@ import com.example.ailifeassistant.data.MemoEntity
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.material.icons.filled.Star
+import androidx.compose.material3.LinearProgressIndicator
 
 private val PageBackground = Color(0xFFF5F6FA)
 private val MainBlue = Color(0xFF5268D9)
@@ -143,6 +144,14 @@ Snackbar 연결하기
 - 전체 메모 목록 화면
 - 전체 목록에서도 검색·수정·삭제·고정 지원
   순서로 개발 예정
+
+#9-3
+다음 task
+- filter와 count를 이용한 데이터 집계
+- 전체 개수와 완료 개수 계산
+- 진행률 계산
+- Compose의 LinearProgressIndicator 활용
+
 */
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -193,6 +202,20 @@ fun DashboardScreen(
 ) {
     //데이터베이스에 저장된 할일를 TodoViewModel에서 가져와 Compose 화면에서 관찰하는 변수
     val tasks by todoViewModel.tasks.collectAsState()
+
+    //#9-3 count {...}의 뜻 => 할일목록에서 완료된 상태의 할일 갯수
+    //count는 조건을 만족하는 개수를 반환하고, filter는 조건을 만족하는 항목 목록을 반환
+    val completedTasks = tasks.count { it.isCompleted }
+    val totalTasks = tasks.size
+
+    val progress = if (totalTasks > 0) {
+        completedTasks.toFloat() / totalTasks
+    } else {
+        0f
+    }
+
+    //#9-3 남은 할일 갯수를 보기위한 변수
+    val remainingTasks = totalTasks - completedTasks
 
     //데이터베이스에 저장된 메모를 MemoViewModel에서 가져와 Compose 화면에서 관찰하는 변수
     val memos by memoViewModel.memos.collectAsState()
@@ -393,6 +416,67 @@ fun DashboardScreen(
             title = "오늘의 할 일",
             description = "오늘 완료해야 할 작업 (${tasks.count { it.isCompleted }}/${tasks.size})"
         )
+        //#9-3 할 일이 없을 때 안내 메시지 표시를 위해 if(totalTask == 0) {부터 맨아래 까지 감싸준 코드 추가
+        if (totalTasks == 0) {
+            Text(
+                text = "아직 등록된 할 일이 없습니다.",
+                color = SubText,
+                modifier = Modifier.padding(vertical = 12.dp)
+            )
+        } else {
+            //#9-3 진행률 UI 표시
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = 8.dp)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Text(
+                        text = "진행률",
+                        fontWeight = FontWeight.SemiBold
+                    )
+
+                    Text(
+                        text = "${(progress * 100).toInt()}% 완료",
+                        fontWeight = FontWeight.Bold,
+                        color = MainBlue
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(8.dp))
+
+                //#9-3 색상 변경을 위한 코드 교체
+                LinearProgressIndicator(
+                    progress = { progress },
+                    modifier = Modifier.fillMaxWidth(),
+                    color = when {
+                        progress == 1f -> Color(0xFF16A36A)
+                        progress >= 0.5f -> MainBlue
+                        else -> Color(0xFFFFA726)
+                    }
+                )
+
+                Text(
+                    text = "남은 할 일: ${remainingTasks}개",
+                    color = SubText,
+                    fontSize = 13.sp,
+                    modifier = Modifier.padding(top = 6.dp)
+                )
+
+                //#9-3 모든 할 일 완료 시 완료 메시지 표시 추가
+                if (totalTasks > 0 && completedTasks == totalTasks) {
+                    Text(
+                        text = "🎉 모든 할 일을 완료했어요!",
+                        color = MainBlue,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.padding(top = 8.dp)
+                    )
+                }
+            }
+        }
 
         Row(
             modifier = Modifier.fillMaxWidth(),
