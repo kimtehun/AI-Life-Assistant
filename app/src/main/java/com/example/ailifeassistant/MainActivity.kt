@@ -243,6 +243,10 @@ fun DashboardScreen(
     val today = LocalDate.now().toString()
     val tomorrow = LocalDate.now().plusDays(1).toString()
 
+    //#9-4 오늘의 할 일과 전체 할 일 구분
+    //오늘 날짜에 해당하는 할 일을 별도로 확인할 수 있도록 개선
+    val todayTasks = tasks.filter { it.dueDate == today }
+
     val upcomingTasks = tasks
         .filter { task ->
             task.dueDate.isNotBlank() &&
@@ -416,6 +420,15 @@ fun DashboardScreen(
             title = "오늘의 할 일",
             description = "오늘 완료해야 할 작업 (${tasks.count { it.isCompleted }}/${tasks.size})"
         )
+
+        //#9-4 오늘의 할 일 개수 표시
+        Text(
+            text = "오늘 예정된 할 일: ${todayTasks.size}개",
+            color = SubText,
+            fontSize = 13.sp,
+            modifier = Modifier.padding(bottom = 8.dp)
+        )
+
         //#9-3 할 일이 없을 때 안내 메시지 표시를 위해 if(totalTask == 0) {부터 맨아래 까지 감싸준 코드 추가
         if (totalTasks == 0) {
             Text(
