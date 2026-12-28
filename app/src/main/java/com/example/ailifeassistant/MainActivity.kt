@@ -136,6 +136,13 @@ Snackbar 연결하기
 4. MemoViewModel 만들기
 5. 메모 작성·삭제 기능 구현
 6. 대시보드에 최근 메모 표시
+
+#9-2 메모 전체 보기
+- 대시보드에는 최근 메모 5개 표시
+- 전체 보기 버튼 추가
+- 전체 메모 목록 화면
+- 전체 목록에서도 검색·수정·삭제·고정 지원
+  순서로 개발 예정
 */
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -343,6 +350,9 @@ fun DashboardScreen(
     var deletingMemo by remember {
         mutableStateOf<MemoEntity?>(null)
     }
+
+    //#9-2 전체 메모 화면을 열었는지 여부를 관리하는 변수
+    var showAllMemos by remember { mutableStateOf(false) }
 
     Column(
         modifier = modifier
@@ -757,6 +767,19 @@ fun DashboardScreen(
             ) {
                 Text("메모 추가")
             }
+
+
+            //#9-2 전체 보기 버튼 추가 ( 변경 )
+            TextButton(
+                onClick = {
+                    showAllMemos = !showAllMemos
+                }
+            ) {
+                Text(
+                    if (showAllMemos) "접기" else "전체 보기"
+                )
+            }
+
             //#8-1 메모 목록 변경
             if (filteredMemos.isEmpty()) {
                 Text(
@@ -769,7 +792,11 @@ fun DashboardScreen(
                     fontSize = 13.sp
                 )
             } else {
-                filteredMemos.take(5).forEach { memo ->
+                //#9-2 전체 메모 표시 기능 추가 ( 코드 변경 )
+                //기존코드(무조건 최근 메모 5개만 표시)에서 변경(showAllMemos에 따라 메모 표시갯수 달라짐)
+                //false : 최근메모 5개 / true : 전체 메모 표시
+                (if (showAllMemos) filteredMemos else filteredMemos.take(5))
+                    .forEach { memo ->
                     Card(
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(18.dp),
