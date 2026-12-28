@@ -25,7 +25,14 @@ import androidx.room.Update
 @Dao
 interface MemoDao {
 
-    @Query("SELECT * FROM memos ORDER BY createdAt DESC")
+    /*
+    #9-1
+    먼저 고정된 메모가 목록 최상단에 표시되도록 데이터 조회 순서 변경(pin된것이 맨위에 가게끔)을 위해 코드 변경
+    */
+    @Query("""
+    SELECT * FROM memos
+    ORDER BY isPinned DESC, createdAt DESC
+""")
     fun getAllMemos(): Flow<List<MemoEntity>>
 
     @Update

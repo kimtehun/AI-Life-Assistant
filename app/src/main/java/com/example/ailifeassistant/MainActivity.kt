@@ -71,6 +71,7 @@ import androidx.compose.material.icons.filled.Delete
 import com.example.ailifeassistant.data.MemoEntity
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.material.icons.filled.Star
 
 private val PageBackground = Color(0xFFF5F6FA)
 private val MainBlue = Color(0xFF5268D9)
@@ -828,6 +829,19 @@ fun DashboardScreen(
                                     imageVector = Icons.Default.Delete,
                                     contentDescription = "메모 삭제",
                                     tint = Color.Gray
+                                )
+                            }
+
+                            //#9-1 메모 카드에 고정 버튼 추가 (파란색-> 고정 , 회색-> 고정안됨)
+                            IconButton(
+                                onClick = {
+                                    memoViewModel.togglePin(memo)
+                                }
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Star,
+                                    contentDescription = if (memo.isPinned) "고정 해제" else "메모 고정",
+                                    tint = if (memo.isPinned) MainBlue else Color.LightGray
                                 )
                             }
                         }

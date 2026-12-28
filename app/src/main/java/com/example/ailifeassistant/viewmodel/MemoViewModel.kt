@@ -69,4 +69,23 @@ class MemoViewModel(application: Application) :
             )
         }
     }
+
+    //#9-1 메모 고정 / 해제 역할하는 함수
+    fun togglePin(memo: MemoEntity) {
+        viewModelScope.launch {
+            memoDao.updateMemo(
+                memo.copy(
+                    /*
+                    #9-1
+                    copy()는 기존 메모 객체의 내용을 복사하면서 지정한 값만 변경하므로
+                    기존 inPinned가 false일때는 true로
+                    기존 inPinned가 true일때는 false로
+                    그리고 나머지 id, content, createdAt은 변함 없음
+                    마지막으로 루프를 나와서 db에 isPinned의 변경값을 updateMemo를 통해 저장하는 구조
+                     */
+                    isPinned = !memo.isPinned
+                )
+            )
+        }
+    }
 }

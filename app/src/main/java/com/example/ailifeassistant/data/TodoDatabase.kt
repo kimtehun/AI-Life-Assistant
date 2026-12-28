@@ -28,10 +28,14 @@ Room 데이터베이스의 설정이야.
 #7-1
 3. 기존 데이터베이스에 메모 테이블 추가
 Entity 등록 -> MemoDao 연결 -> Migration 추가 -> Migration 등록
+
+#9-1
+메모 고정(pin)기능 추가를 위한 마이그레이션 필요
+따라서 버전을 4로올리고 MIGRATION_3_4 코드 추가
 */
 @Database(
     entities = [TodoEntity::class, MemoEntity::class],
-    version = 3,
+    version = 4,
     exportSchema = false
 )
 abstract class TodoDatabase : RoomDatabase() {
@@ -71,6 +75,16 @@ abstract class TodoDatabase : RoomDatabase() {
             }
         }
 
+        //#9-1 메모 고정기능 추가를 위해 마이그레이션 변수 필요
+        private val MIGRATION_3_4 = object : Migration(3, 4) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "ALTER TABLE memos ADD COLUMN isPinned INTEGER NOT NULL DEFAULT 0"
+                )
+            }
+        }
+
+
         //실제 데이터베이스를 생성하거나 기존 데이터베이스를 불러오는 부분
         fun getDatabase(context: Context): TodoDatabase {
 
@@ -84,7 +98,8 @@ abstract class TodoDatabase : RoomDatabase() {
                     //Migration 등록 (코드 수정)
                     .addMigrations(
                         MIGRATION_1_2,
-                        MIGRATION_2_3
+                        MIGRATION_2_3,
+                        MIGRATION_3_4
                     )
                     .build()
 
