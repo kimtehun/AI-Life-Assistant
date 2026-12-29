@@ -155,6 +155,9 @@ Snackbar 연결하기
 #10-1
 완료된 할 일과 미완료 할 일 구분 기능
 
+#10-2 현재는 진행률을 나타내는 %가 전체할일에 대해 표시되고 있으므로
+오직 오늘에 할일들을 대상으로 개편하는것이 더 자연스럽기 때문에 코드 교체
+
 */
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -208,8 +211,18 @@ fun DashboardScreen(
 
     //#9-3 count {...}의 뜻 => 할일목록에서 완료된 상태의 할일 갯수
     //count는 조건을 만족하는 개수를 반환하고, filter는 조건을 만족하는 항목 목록을 반환
-    val completedTasks = tasks.count { it.isCompleted }
-    val totalTasks = tasks.size
+
+
+    //#10-2 코드가 아래쪽에 있기때문에 작동안함 따라서 위로 단순히 올림
+    val today = LocalDate.now().toString()
+    val tomorrow = LocalDate.now().plusDays(1).toString()
+
+    //#9-4 오늘의 할 일과 전체 할 일 구분
+    val todayTasks = tasks.filter { it.dueDate == today }
+
+    //#10-2 오늘 할일에 대해서만 % 표시를 위해 코드 교체
+    val completedTasks = todayTasks.count { it.isCompleted }
+    val totalTasks = todayTasks.size
 
     val progress = if (totalTasks > 0) {
         completedTasks.toFloat() / totalTasks
@@ -219,6 +232,33 @@ fun DashboardScreen(
 
     //#9-3 남은 할일 갯수를 보기위한 변수
     val remainingTasks = totalTasks - completedTasks
+
+    /*
+    #10-2
+    오늘의 할 일 진행률과 전체 할 일 진행률을 구분해서 표시
+
+    */
+    //전체 진행률 변수 추가
+    val allCompletedTasks = tasks.count { it.isCompleted }
+    val allTotalTasks = tasks.size
+
+    val allProgress = if (allTotalTasks > 0) {
+        allCompletedTasks.toFloat() / allTotalTasks
+    } else {
+        0f
+    }
+
+    //#10-2 전체 진행률에 완료율(%)을 표시위한 변수
+    val allProgressPercent = (allProgress * 100).toInt()
+
+    //#10-2 상태 메시지 표시를 추가
+    val progressMessage = when {
+        allTotalTasks == 0 -> "아직 등록된 할 일이 없습니다."
+        allProgressPercent == 100 -> "🎉 모든 할 일을 완료했어요!"
+        allProgressPercent >= 70 -> "거의 다 끝났어요! 조금만 더 힘내세요."
+        allProgressPercent >= 30 -> "좋은 진행이에요! 계속 이어가 봐요."
+        else -> "하나씩 차근차근 시작해 봐요!"
+    }
 
     //데이터베이스에 저장된 메모를 MemoViewModel에서 가져와 Compose 화면에서 관찰하는 변수
     val memos by memoViewModel.memos.collectAsState()
@@ -243,12 +283,6 @@ fun DashboardScreen(
         )
     }
 
-    val today = LocalDate.now().toString()
-    val tomorrow = LocalDate.now().plusDays(1).toString()
-
-    //#9-4 오늘의 할 일과 전체 할 일 구분
-    //오늘 날짜에 해당하는 할 일을 별도로 확인할 수 있도록 개선
-    val todayTasks = tasks.filter { it.dueDate == today }
 
     val upcomingTasks = tasks
         .filter { task ->
@@ -458,7 +492,7 @@ fun DashboardScreen(
                 modifier = Modifier.padding(vertical = 12.dp)
             )
         } else {
-            //#9-3 진행률 UI 표시
+            //#9-3 오늘 할일에 대한 진행률 UI 표시
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -510,6 +544,44 @@ fun DashboardScreen(
                     )
                 }
             }
+
+            //#10-2 전체 할 일 진행률 UI 추가
+            // 전체 할 일 진행률
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = 12.dp)
+            ) {
+                Text(
+                    text = "전체 진행률",
+                    fontSize = 14.sp,
+                    color = DarkText
+                )
+
+                Text(
+                    //전체 진행율의 퍼센트 효과 UI 추가 ($allProgressPercent%)
+                    text = "$allCompletedTasks / $allTotalTasks 완료 ($allProgressPercent%)",
+                    fontSize = 12.sp,
+                    color = SubText
+                )
+
+                LinearProgressIndicator(
+                    progress = { allProgress },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 6.dp),
+                    color = MainBlue
+                )
+
+                //#10-2
+                Text(
+                    text = progressMessage,
+                    fontSize = 12.sp,
+                    color = SubText,
+                    modifier = Modifier.padding(top = 8.dp)
+                )
+            }
+
         }
 
         Row(
