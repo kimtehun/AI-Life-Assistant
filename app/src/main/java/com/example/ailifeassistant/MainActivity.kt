@@ -158,6 +158,13 @@ Snackbar 연결하기
 #10-2 현재는 진행률을 나타내는 %가 전체할일에 대해 표시되고 있으므로
 오직 오늘에 할일들을 대상으로 개편하는것이 더 자연스럽기 때문에 코드 교체
 
+#10-3 할 일 정렬 기능 추가
+이전엔 현재 날짜와 ID를 기준으로 정렬하는 중인데
+이 기능자체를 사용자가 원하는 방식으로 선택해서 정렬하는 기능 추가
+1. 날짜순: 마감일이 빠른 순서
+2. 최신순: 최근 등록한 할 일부터
+3. 미완료 우선: 완료하지 않은 할 일을 위쪽에 표시
+
 */
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -333,6 +340,11 @@ fun DashboardScreen(
         mutableStateOf("전체")
     }
 
+    //#10-3 정렬 상태 변수
+    var selectedSort by remember {
+        mutableStateOf("날짜순")
+    }
+
     //화면에 표시할 목록을 만들기 위한 변수
     //#10-1 날짜 필터와 완료 상태 필터 결합 하기
     //기존 코드 변경
@@ -354,6 +366,40 @@ fun DashboardScreen(
 
         //날짜 조건과 완료 상태 조건을 모두 만족하는 할 일만 남기는 것
         matchesDate && matchesStatus
+    }
+
+    /*#10-3 할일 정렬 필터 로직
+        코드	                    의미
+        sortedByDescending	    큰 값부터 내림차순 정렬
+        sortedWith	            여러 조건을 조합해 정렬
+        compareBy	            첫 번째 정렬 기준 설정
+        thenBy	                앞의 기준이 같을 때 추가 기준 적용
+
+        원리
+        isCompleted가 Boolean값이기 때문에 true인 완료 할일 항목들은 false인 미완료된 할일항목들은 나중
+     */
+    val sortedTasks = when (selectedSort) {
+
+        "날짜순" -> filteredTasks.sortedWith(
+            compareBy(
+                { it.dueDate.isBlank() },
+                { it.dueDate }
+            )
+        )
+
+        "최신순" -> filteredTasks.sortedByDescending {
+            it.id
+        }
+
+        "미완료 우선" -> filteredTasks.sortedWith(
+            compareBy<TodoEntity> {
+                it.isCompleted
+            }.thenBy {
+                it.dueDate
+            }
+        )
+
+        else -> filteredTasks
     }
 
     //#3-2 수정할 항목을 기억하도록 하는 변수
@@ -626,6 +672,26 @@ fun DashboardScreen(
             }
         }
 
+        //#10-3 정렬 방식 선택 UI 추가
+        //추가 된 후에는 날짜순 최신순 미완료 우선 이라는 실제 UI글자를 볼수있고 선택할수있다
+        // 정렬 방식 선택
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            listOf("날짜순", "최신순", "미완료 우선").forEach { sort ->
+                FilterChip(
+                    selected = selectedSort == sort,
+                    onClick = {
+                        selectedSort = sort
+                    },
+                    label = {
+                        Text(sort)
+                    }
+                )
+            }
+        }
+
         Spacer(modifier = Modifier.height(12.dp))
 
         Card(
@@ -715,7 +781,8 @@ fun DashboardScreen(
                 } else {
 
                     // 날짜를 기준으로 할 일 그룹화
-                    filteredTasks.groupBy { it.dueDate }.forEach { (date, dateTasks) ->
+                    //#10-3
+                    sortedTasks.groupBy { it.dueDate }.forEach { (date, dateTasks) ->
 
                         Column {
 
