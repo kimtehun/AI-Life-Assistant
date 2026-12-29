@@ -152,6 +152,9 @@ Snackbar 연결하기
 - 진행률 계산
 - Compose의 LinearProgressIndicator 활용
 
+#10-1
+완료된 할 일과 미완료 할 일 구분 기능
+
 */
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -287,18 +290,36 @@ fun DashboardScreen(
         mutableStateOf("전체")
     }
 
+    //#10-1 완료 상태 필터
+    //할 일의 완료 상태를 관리
+    //- "전체": 완료 여부와 관계없이 모두 표시
+    //- "미완료": 아직 완료하지 않은 할 일만 표시
+    //- "완료": 완료한 할 일만 표시
+    var selectedStatusFilter by remember {
+        mutableStateOf("전체")
+    }
+
     //화면에 표시할 목록을 만들기 위한 변수
-    val filteredTasks = when (selectedFilter) {
+    //#10-1 날짜 필터와 완료 상태 필터 결합 하기
+    //기존 코드 변경
+    val filteredTasks = tasks.filter { task ->
 
-        "오늘" -> tasks.filter {
-            it.dueDate == LocalDate.now().toString()
+        // 날짜 필터
+        val matchesDate = when (selectedFilter) {
+            "오늘" -> task.dueDate == LocalDate.now().toString()
+            "날짜 선택" -> task.dueDate == selectedDate.toString()
+            else -> true
         }
 
-        "날짜 선택" -> tasks.filter {
-            it.dueDate == selectedDate.toString()
+        // 완료 상태 필터
+        val matchesStatus = when (selectedStatusFilter) {
+            "미완료" -> !task.isCompleted
+            "완료" -> task.isCompleted
+            else -> true
         }
 
-        else -> tasks
+        //날짜 조건과 완료 상태 조건을 모두 만족하는 할 일만 남기는 것
+        matchesDate && matchesStatus
     }
 
     //#3-2 수정할 항목을 기억하도록 하는 변수
@@ -509,6 +530,25 @@ fun DashboardScreen(
                     },
                     label = {
                         Text(filter)
+                    }
+                )
+            }
+        }
+
+        //#10-1 완료 상태 필터 버튼 추가
+        // 완료 상태 필터
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            listOf("전체", "미완료", "완료").forEach { status ->
+                FilterChip(
+                    selected = selectedStatusFilter == status,
+                    onClick = {
+                        selectedStatusFilter = status
+                    },
+                    label = {
+                        Text(status)
                     }
                 )
             }
