@@ -175,6 +175,9 @@ Snackbar 연결하기
 4. 확인하면 완료된 할 일만 삭제
 5. 미완료 할 일과 날짜 정보는 그대로 유지
 
+#11-3 검색어와 필터 초기화 기능
+날짜 필터와 완료 상태 필터까지 기본값으로 되돌리는 기능 추가
+
 */
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -426,6 +429,16 @@ fun DashboardScreen(
 
         else -> filteredTasks
     }
+
+    //#11-3 할 일 목록 개수 요약
+    //필터에 따른 할일/완료,미완료 갯수 표시 위한 변수들
+    val displayedTotal = sortedTasks.size
+
+    val displayedCompleted = sortedTasks.count {
+        it.isCompleted
+    }
+
+    val displayedIncomplete = displayedTotal - displayedCompleted
 
     //#3-2 수정할 항목을 기억하도록 하는 변수
     /*
@@ -717,6 +730,19 @@ fun DashboardScreen(
             )
         }
 
+        //#11-3 날짜필터 / 완료상태 필터 초기화 버튼 추가
+        OutlinedButton(
+            onClick = {
+                todoSearchQuery = ""
+                selectedFilter = "전체"
+                selectedStatusFilter = "전체"
+                selectedSort = "날짜순"
+            },
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Text("검색 및 필터 초기화")
+        }
+
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -855,6 +881,15 @@ fun DashboardScreen(
                 }
 
                 Spacer(modifier = Modifier.height(16.dp))
+
+                //#11-3 할 일 목록 개수 요약 UI 추가
+                Text(
+                    text = "전체 ${displayedTotal}개  |  완료 ${displayedCompleted}개  |  미완료 ${displayedIncomplete}개",
+                    color = SubText,
+                    fontSize = 13.sp
+                )
+
+                Spacer(modifier = Modifier.height(8.dp))
 
                 // 할 일 목록
                     // 날짜를 기준으로 할 일 그룹화
