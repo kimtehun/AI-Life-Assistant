@@ -54,6 +54,10 @@ interface TodoDao {
     // 할 일 삭제하기
     @Delete
     suspend fun deleteTask(task: TodoEntity)
+
+    //#11-1 완료된 할일 일괄 삭제
+    @Query("DELETE FROM todo_tasks WHERE isCompleted = 1")
+    suspend fun deleteCompletedTasks()
 }
 
 

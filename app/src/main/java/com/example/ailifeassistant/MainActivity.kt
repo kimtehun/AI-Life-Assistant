@@ -73,6 +73,7 @@ import androidx.compose.material.icons.filled.Edit
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.OutlinedButton
 
 private val PageBackground = Color(0xFFF5F6FA)
 private val MainBlue = Color(0xFF5268D9)
@@ -164,6 +165,14 @@ Snackbar 연결하기
 1. 날짜순: 마감일이 빠른 순서
 2. 최신순: 최근 등록한 할 일부터
 3. 미완료 우선: 완료하지 않은 할 일을 위쪽에 표시
+
+#11-1 완료된 할 일과 미완료된 할 일을 일괄 처리하는 기능
+-완료된 할 일 일괄 삭제
+1. 완료된 할 일이 있는지 확인
+2. 완료된 할 일 전체 삭제 버튼 표시
+3. 삭제 전 확인 대화상자 표시
+4. 확인하면 완료된 할 일만 삭제
+5. 미완료 할 일과 날짜 정보는 그대로 유지
 
 */
 class MainActivity : ComponentActivity() {
@@ -482,6 +491,11 @@ fun DashboardScreen(
     //#9-2 전체 메모 화면을 열었는지 여부를 관리하는 변수
     var showAllMemos by remember { mutableStateOf(false) }
 
+    //#11-1 완료된 할일에대해 확인하는 대화상자 상태 변수
+    var showDeleteCompletedDialog by remember {
+        mutableStateOf(false)
+    }
+
     Column(
         modifier = modifier
             .fillMaxSize()
@@ -628,6 +642,19 @@ fun DashboardScreen(
                 )
             }
 
+        }
+
+
+        //#11-1 완료된 할 일 일괄 삭제 버튼 UI 추가
+        if (allCompletedTasks > 0) {
+            OutlinedButton(
+                onClick = {
+                    showDeleteCompletedDialog = true
+                },
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text("완료된 할 일 모두 삭제")
+            }
         }
 
         Row(
@@ -1380,6 +1407,47 @@ fun DashboardScreen(
                 TextButton(
                     onClick = {
                         deletingMemo = null
+                    }
+                ) {
+                    Text("취소")
+                }
+            }
+        )
+    }
+
+    //#11-1 완료된 할일 삭제 버튼 클릭시 삭제를 확인해주는 대화상자 추가
+    //- showDeleteCompletedDialog = true: 대화상자 열기
+    //- showDeleteCompletedDialog = false: 대화상자 닫기
+    //- confirmButton: 실제 삭제 실행
+    //- dismissButton: 삭제하지 않고 취소
+    if (showDeleteCompletedDialog) {
+        AlertDialog(
+            onDismissRequest = {
+                showDeleteCompletedDialog = false
+            },
+            title = {
+                Text("완료된 할 일 삭제")
+            },
+            //#11-1 삭제 버튼에서 삭제 문구 수정
+            text = {
+                Text(
+                    text = "완료된 할 일 ${allCompletedTasks}개를 모두 삭제하시겠습니까?"
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        todoViewModel.deleteCompletedTasks()
+                        showDeleteCompletedDialog = false
+                    }
+                ) {
+                    Text("삭제")
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = {
+                        showDeleteCompletedDialog = false
                     }
                 ) {
                     Text("취소")

@@ -231,6 +231,14 @@ class TodoViewModel(application: Application) :
         }
     }
 
+    //#11-1 일괄 삭제 기능 함수 추가
+    fun deleteCompletedTasks() {
+        viewModelScope.launch {
+            todoDao.deleteCompletedTasks()
+            _statusMessage.value = "완료된 할 일을 모두 삭제했습니다."
+        }
+    }
+
 }
 
 /*
