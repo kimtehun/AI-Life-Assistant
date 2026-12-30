@@ -74,6 +74,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material.icons.filled.Clear
 
 private val PageBackground = Color(0xFFF5F6FA)
 private val MainBlue = Color(0xFF5268D9)
@@ -354,9 +355,18 @@ fun DashboardScreen(
         mutableStateOf("날짜순")
     }
 
+
+    //#11-2 할일 검색 상태 변수
+    var todoSearchQuery by remember {
+        mutableStateOf("")
+    }
+
+
     //화면에 표시할 목록을 만들기 위한 변수
     //#10-1 날짜 필터와 완료 상태 필터 결합 하기
     //기존 코드 변경
+    //#11-1 검색 필터 로직 추가로 코드 변경
+    //완료상태 필터 아래부분 추가 및 마지막 matchesDate && matchesStatus 변경
     val filteredTasks = tasks.filter { task ->
 
         // 날짜 필터
@@ -373,8 +383,14 @@ fun DashboardScreen(
             else -> true
         }
 
-        //날짜 조건과 완료 상태 조건을 모두 만족하는 할 일만 남기는 것
-        matchesDate && matchesStatus
+        // 제목 검색 필터
+        val matchesSearch = task.title.contains(
+            todoSearchQuery,
+            ignoreCase = true
+        )
+        //날짜 조건과 완료 상태 그리고 검색어 포함상태 조건을 모두 만족하는 할 일만 남기는 것
+
+        matchesDate && matchesStatus && matchesSearch
     }
 
     /*#10-3 할일 정렬 필터 로직
@@ -657,6 +673,50 @@ fun DashboardScreen(
             }
         }
 
+        //#11-2 할 일 검색창 UI 추가
+        OutlinedTextField(
+            value = todoSearchQuery,
+            onValueChange = {
+                todoSearchQuery = it
+            },
+            modifier = Modifier.fillMaxWidth(),
+            label = {
+                Text("할 일 검색")
+            },
+            placeholder = {
+                Text("검색할 할 일 제목을 입력하세요")
+            },
+            singleLine = true,
+            //#11-2 검색어 초기화 버튼 UI 추가
+            trailingIcon = {
+                if (todoSearchQuery.isNotEmpty()) {
+                    IconButton(
+                        onClick = {
+                            todoSearchQuery = ""
+                        }
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Clear,
+                            contentDescription = "검색어 지우기"
+                        )
+                    }
+                }
+            }
+        )
+
+        //#11-2 검색 결과 개수 표시 기능 추가
+        if (todoSearchQuery.isNotBlank()) {
+            Text(
+                text = "검색 결과: ${sortedTasks.size}개",
+                color = SubText,
+                fontSize = 12.sp,
+                modifier = Modifier.padding(
+                    top = 4.dp,
+                    bottom = 8.dp
+                )
+            )
+        }
+
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -797,65 +857,72 @@ fun DashboardScreen(
                 Spacer(modifier = Modifier.height(16.dp))
 
                 // 할 일 목록
-                if (filteredTasks.isEmpty()) {
-
-                    Text(
-                        text = "등록된 할 일이 없습니다.",
-                        color = SubText,
-                        fontSize = 13.sp
-                    )
-
-                } else {
-
                     // 날짜를 기준으로 할 일 그룹화
                     //#10-3
-                    sortedTasks.groupBy { it.dueDate }.forEach { (date, dateTasks) ->
+                    //#11-2 검색 결과가 없을 때 안내 메시지 표시 기능 추가 위해
+                    // if (sortedTasks.isEmpty())..else..로 감싸줌
+                    //sortedTasks에 데이터가 없으면 검색결과가 없다고 읽을수있도록 표시
+                    //sortedTasks에 데이터가 있다면 원래 원래 화면 보여줌
+                    if (sortedTasks.isEmpty()) {
 
-                        Column {
+                        Text(
+                            text = if (todoSearchQuery.isNotBlank()) {
+                                "검색 결과가 없습니다."
+                            } else {
+                                "표시할 할 일이 없습니다."
+                            },
+                            color = SubText,
+                            fontSize = 14.sp,
+                            modifier = Modifier.padding(vertical = 16.dp)
+                        )
 
-                            // 날짜별 제목 표시
-                            Text(
-                                text = when {
-                                    date.isBlank() -> "날짜 미지정"
-                                    date == LocalDate.now().toString() -> "오늘 ($date)"
-                                    else -> date
-                                },
-                                fontSize = 15.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = MainBlue
-                            )
+                    } else {
+                        // 날짜를 기준으로 할 일 그룹화
+                        sortedTasks.groupBy { it.dueDate }.forEach { (date, dateTasks) ->
 
-                            Spacer(modifier = Modifier.height(8.dp))
+                            Column {
 
-                            // 해당 날짜의 할 일 목록
-                            dateTasks.forEachIndexed { index, task ->
-
-                                TaskItem(
-                                    title = task.title,
-                                    isCompleted = task.isCompleted,
-                                    onCheckedChange = { checked ->
-                                        todoViewModel.updateTask(task, checked)
+                                // 날짜별 제목 표시
+                                Text(
+                                    text = when {
+                                        date.isBlank() -> "날짜 미지정"
+                                        date == LocalDate.now().toString() -> "오늘 ($date)"
+                                        else -> date
                                     },
-                                    onEdit = {
-                                        editingTask = task
-
-                                    },
-                                    onDelete = {
-                                        todoViewModel.deleteTask(task)
-                                    }
+                                    fontSize = 15.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = MainBlue
                                 )
 
-                                if (index < dateTasks.lastIndex) {
-                                    Spacer(modifier = Modifier.height(12.dp))
+                                Spacer(modifier = Modifier.height(8.dp))
+
+                                // 해당 날짜의 할 일 목록
+                                dateTasks.forEachIndexed { index, task ->
+
+                                    TaskItem(
+                                        title = task.title,
+                                        isCompleted = task.isCompleted,
+                                        onCheckedChange = { checked ->
+                                            todoViewModel.updateTask(task, checked)
+                                        },
+                                        onEdit = {
+                                            editingTask = task
+
+                                        },
+                                        onDelete = {
+                                            todoViewModel.deleteTask(task)
+                                        }
+                                    )
+
+                                    if (index < dateTasks.lastIndex) {
+                                        Spacer(modifier = Modifier.height(12.dp))
+                                    }
                                 }
                             }
+
+                            Spacer(modifier = Modifier.height(18.dp))
                         }
-
-                        Spacer(modifier = Modifier.height(18.dp))
                     }
-                }
-
-
 
             }
         }
